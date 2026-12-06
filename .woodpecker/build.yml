@@ -8,6 +8,8 @@ when:
       - deploy/*
       - src/**/*
       - public/**/*
+      - scripts/**/*
+      - tests/**/*
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -33,25 +35,17 @@ clone:
       lfs: false
 
 steps:
+  test-fetch:
+    image: node:26.12-alpine3.24
+    commands:
+      - apk add --no-cache curl jq
+      - node --test tests/fetch-cms-data.test.mjs
+
   fetch-data:
     image: *alpine
     commands:
       - apk add --no-cache curl jq
-      - mkdir -p src/data
-      - |
-        set -e
-        fetch() {
-          ep="$1"; out="$2"
-          curl -fsSL "https://api.intikepri.com/api/$ep" -o "/tmp/$out.json" || { echo "WARNING: failed to fetch $out"; return 1; }
-          jq -e '.data.items' "/tmp/$out.json" > "src/data/$out.json" || { echo "WARNING: invalid response for $out"; return 1; }
-          echo "fetched $out.json ($(jq length "src/data/$out.json") items)"
-        }
-        fetch news news
-        fetch gallery gallery
-        fetch business business
-        fetch agenda agenda
-        fetch documents document
-        fetch video video
+      - sh scripts/fetch-cms-data.sh
       - |
         for f in news gallery business agenda document video; do
           if [ ! -s "src/data/$f.json" ]; then
@@ -62,7 +56,7 @@ steps:
 
   build-and-push:
     image: *buildkit
-    depends_on: [fetch-data]
+    depends_on: [test-fetch, fetch-data]
     environment:
       REGISTRY_USERNAME:
         from_secret: registry_username

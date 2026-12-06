@@ -57,8 +57,11 @@ test.describe("intikepri-static", () => {
     await expect(article).toBeVisible();
     expect((await article.innerText()).trim().length).toBeGreaterThan(0);
 
-    // Title template adds the site name exactly once.
-    expect((await page.title()).match(/INTI Kepri/g)?.length).toBe(1);
+    // Article titles may contain "INTI Kepri"; the template must add exactly
+    // one site-name suffix.
+    const title = await page.title();
+    expect(title.endsWith("| INTI Kepri")).toBe(true);
+    expect(title.split("| INTI Kepri")).toHaveLength(2);
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }),
     ).toBeVisible();

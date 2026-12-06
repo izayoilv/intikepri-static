@@ -38,6 +38,14 @@ Content is managed in a separate CMS (`api.intikepri.com`). At build time the CI
 
 All files are read through `src/lib/content.ts`. A missing or empty file is treated as an empty list, so the site builds without CMS data (pages show their empty states). Static content (visi & misi, branches, committee, history) lives in `src/lib/data.ts`; contact details, including the optional WhatsApp number, live in `src/lib/site.ts`.
 
+CI uses `scripts/fetch-cms-data.sh` to page through every feed at 100 items per page. It validates the API total and a per-feed unique key, and fails the build instead of accepting a partial snapshot. Run it locally with:
+
+```bash
+sh scripts/fetch-cms-data.sh
+```
+
+It needs `curl` and `jq`; set `API_BASE` or `OUT_DIR` to override the defaults.
+
 ## Build
 
 ```bash
@@ -49,11 +57,12 @@ Output in `dist/`.
 ## Test
 
 ```bash
+pnpm test:fetch
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-The suite builds the site, serves `dist/` locally, and exercises the main routes, article rendering, and the custom 404 page. Set `INTIKEPRI_BASE_URL` to run the same tests against an already-running deployment.
+`pnpm test:fetch` exercises the paginated fetch script against a local mock API; it needs no network access or CMS data. The end-to-end suite builds the site, serves `dist/` locally, and exercises the main routes, article rendering, and the custom 404 page. Set `INTIKEPRI_BASE_URL` to run the same tests against an already-running deployment.
 
 ## Deploy
 
