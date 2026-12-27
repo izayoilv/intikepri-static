@@ -1,0 +1,128 @@
+---
+import { Icon } from "astro-icon/components";
+
+import { agendaStatus, sortAgenda } from "@/lib/agenda";
+import { dayMonthShortID } from "@/lib/format";
+import type { AgendaEvent } from "@/types";
+
+interface Props {
+  initialItems?: AgendaEvent[];
+}
+
+const { initialItems = [] } = Astro.props;
+const now = new Date();
+const events = sortAgenda(
+  initialItems.filter((event) => agendaStatus(event, now) !== "past"),
+)
+  .slice(0, 3)
+  .map((event) => ({ ...event, ...dayMonthShortID(event.date) }));
+---
+
+{events.length > 0 && (
+  <section class="py-14 md:py-20 bg-[#FAF6EF]">
+    <div class="max-w-4xl mx-auto px-4 md:px-8">
+      <div
+        class="agenda-reveal flex items-end justify-between mb-8"
+        data-reveal
+      >
+        <div>
+          <p class="text-[#8F6440] font-sans text-sm tracking-[0.3em] uppercase mb-2">
+            Agenda
+          </p>
+          <h2 class="font-serif text-2xl md:text-3xl font-bold text-[#1A1A1A]">
+            Kegiatan Terdekat
+          </h2>
+        </div>
+        <a
+          href="/agenda/"
+          class="hidden sm:inline-flex items-center gap-2 text-[#A42A28] font-sans text-sm font-medium hover:gap-3 transition-all flex-shrink-0"
+        >
+          Semua Agenda{" "}
+          <Icon
+            name="lucide:arrow-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+
+      <div class="relative border-l border-[#DDDDDD] ml-1.5">
+        {events.map((event) => (
+          <a
+            href={`/agenda/${event.slug}/`}
+            class="agenda-reveal group relative flex items-center gap-4 md:gap-5 pl-5 md:pl-6 py-3.5"
+            data-reveal
+          >
+            <span class="absolute -left-[5px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-[#A42A28] rounded-full ring-4 ring-[#FAF6EF] group-hover:scale-125 transition-transform" />
+
+            <time
+              datetime={event.date}
+              class="flex-shrink-0 w-12 bg-white border border-[#E5E5E5] group-hover:border-[#A42A28]/40 transition-colors text-center py-1.5"
+            >
+              <p class="font-serif text-lg font-bold text-[#A42A28] leading-none">
+                {event.day}
+              </p>
+              <p class="font-sans text-[9px] tracking-widest uppercase text-[#6B6B6B] mt-0.5">
+                {event.month}
+              </p>
+            </time>
+
+            <div class="min-w-0 flex-1">
+              <h3 class="font-serif text-base md:text-lg font-semibold text-[#1A1A1A] truncate group-hover:text-[#A42A28] transition-colors">
+                {event.title}
+              </h3>
+              <p class="font-sans text-xs text-[#6B6B6B] mt-0.5 flex items-center gap-x-3 gap-y-0.5 truncate">
+                {event.start_time && (
+                  <span class="flex items-center gap-1 flex-shrink-0">
+                    <Icon
+                      name="lucide:clock"
+                      size={11}
+                      is:inline
+                      aria-hidden="true"
+                    />{" "}
+                    {event.start_time}
+                    {event.end_time ? ` – ${event.end_time}` : ""}
+                  </span>
+                )}
+                <span class="flex items-center gap-1 truncate">
+                  <Icon
+                    name="lucide:map-pin"
+                    size={11}
+                    is:inline
+                    aria-hidden="true"
+                    class="flex-shrink-0"
+                  />
+                  <span class="truncate">{event.venue || event.location}</span>
+                </span>
+              </p>
+            </div>
+
+            <Icon
+              name="lucide:arrow-right"
+              size={15}
+              is:inline
+              aria-hidden="true"
+              class="flex-shrink-0 text-[#CCCCCC] group-hover:text-[#A42A28] group-hover:translate-x-0.5 transition-all"
+            />
+          </a>
+        ))}
+      </div>
+
+      <div class="mt-6 sm:hidden">
+        <a
+          href="/agenda/"
+          class="inline-flex items-center gap-2 text-[#A42A28] font-sans text-sm font-medium"
+        >
+          Semua Agenda{" "}
+          <Icon
+            name="lucide:arrow-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+    </div>
+  </section>
+)}

@@ -1,0 +1,83 @@
+---
+import AgendaSection from "@/components/AgendaSection.astro";
+import BaseLayout from "@/components/BaseLayout.astro";
+import BidangSection from "@/components/BidangSection.astro";
+import DirektoriSection from "@/components/DirektoriSection.astro";
+import GaleriSection from "@/components/GaleriSection.astro";
+import HeroSection from "@/components/HeroSection.astro";
+import IntroSection from "@/components/IntroSection.astro";
+import JaringanSection from "@/components/JaringanSection.astro";
+import MottoBand from "@/components/MottoBand.astro";
+import NewsSection from "@/components/NewsSection.astro";
+import {
+  getBusinesses,
+  getGallery,
+  getNews,
+  getUpcomingAgenda,
+  toNewsSummary,
+} from "@/lib/content";
+import { buildPageMeta } from "@/lib/seo";
+import { CONTACT, ORG_NAME, SITE_URL } from "@/lib/site";
+
+const DESCRIPTION =
+  "Perhimpunan Indonesia Tionghoa (INTI) Provinsi Kepulauan Riau - Tulus memberi, ikhlas mengabdi.";
+
+const meta = buildPageMeta({
+  title: `INTI Kepri | ${ORG_NAME}`,
+  description: DESCRIPTION,
+  path: "/",
+});
+
+const organizationLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: ORG_NAME,
+  alternateName: "INTI Kepri",
+  url: `${SITE_URL}/`,
+  logo: `${SITE_URL}/images/Logo-INTI-512.png`,
+  email: CONTACT.email,
+  description: DESCRIPTION,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress:
+      "Ruko The Capitol Blok B No. 42, Superblok Imperium, Jl. Jend. Sudirman, Kel. Taman Baloi, Kec. Batam Kota",
+    addressLocality: "Kota Batam",
+    postalCode: "29432",
+    addressRegion: "Kepulauan Riau",
+    addressCountry: "ID",
+  },
+  areaServed: "Kepulauan Riau",
+  sameAs: [CONTACT.facebook, CONTACT.instagram],
+};
+
+const latestNews = getNews()
+  .slice(0, 4)
+  .map((item) => toNewsSummary(item));
+const gallery = getGallery();
+const latestBusinesses = getBusinesses();
+const upcomingAgenda = getUpcomingAgenda();
+---
+
+<BaseLayout meta={meta} jsonLd={organizationLd}>
+  <main>
+    <HeroSection photos={gallery.map((item) => item.image)} />
+    <MottoBand />
+    <IntroSection />
+    <AgendaSection initialItems={upcomingAgenda} />
+    <NewsSection initialItems={latestNews} />
+    <BidangSection photos={gallery.map((item) => item.image)} />
+    <JaringanSection />
+    <GaleriSection initialItems={gallery.slice(0, 8)} />
+    <DirektoriSection initialItems={latestBusinesses} />
+    <script>
+      import { initReveal } from "@/scripts/reveal";
+
+      const sections = Array.from(document.querySelectorAll("main section"));
+      if (sections.length > 0) {
+        for (const section of sections) initReveal(section);
+      } else {
+        initReveal();
+      }
+    </script>
+  </main>
+</BaseLayout>

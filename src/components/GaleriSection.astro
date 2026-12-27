@@ -1,0 +1,175 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import { safeJsonScript } from "@/lib/json";
+import type { GalleryPhoto } from "@/types";
+
+interface Props {
+  initialItems?: GalleryPhoto[];
+}
+
+const { initialItems = [] } = Astro.props;
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const photos = initialItems.slice(0, 8);
+const total = photos.length;
+const current = Math.min(2, Math.max(total - 1, 0));
+
+const slides = photos.map((photo, i) => {
+  let off = i - current;
+  if (off > total / 2) off -= total;
+  if (off < -total / 2) off += total;
+  const distance = Math.abs(off);
+  const hidden = distance > 2;
+  return {
+    ...photo,
+    index: i,
+    off,
+    hidden,
+    label:
+      off === 0
+        ? `Foto aktif: ${photo.title}`
+        : `Tampilkan foto: ${photo.title}`,
+    style: `transform: translateX(${off * 62}%) translateZ(${-distance * 180}px) rotateY(${-off * 32}deg); z-index: ${20 - distance}; opacity: ${hidden ? 0 : distance === 0 ? 1 : distance === 1 ? 0.85 : 0.5}; filter: ${distance === 0 ? "none" : "brightness(0.55) saturate(0.8)"}`,
+  };
+});
+---
+
+{total > 0 && (
+  <section
+    id="galeri"
+    data-carousel
+    class="bg-[#120D0C] text-white py-16 md:py-32 overflow-hidden"
+  >
+    <div class="max-w-7xl mx-auto px-4 md:px-8 flex flex-wrap items-end justify-between gap-5">
+      <SectionHeading
+        index="05"
+        label="Galeri"
+        tone="dark"
+        title="Momen kebersamaan"
+      />
+      <div class="flex items-center gap-2.5">
+        <a
+          href="/galeri/"
+          class="mr-3 hidden sm:inline-flex items-center gap-2 font-sans text-sm font-semibold text-[#E8B37C] hover:text-white transition-colors"
+        >
+          Lihat semua{" "}
+          <Icon
+            name="lucide:arrow-right"
+            size={15}
+            is:inline
+            aria-hidden="true"
+          />
+        </a>
+        <button
+          type="button"
+          data-carousel-prev
+          aria-label="Foto sebelumnya"
+          class="w-12 h-12 md:w-[52px] md:h-[52px] flex items-center justify-center border border-white/30 hover:border-white/70 transition-colors"
+        >
+          <Icon
+            name="lucide:chevron-left"
+            size={18}
+            is:inline
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          type="button"
+          data-carousel-next
+          aria-label="Foto berikutnya"
+          class="w-12 h-12 md:w-[52px] md:h-[52px] flex items-center justify-center bg-[#A42A28] border border-[#A42A28] hover:bg-[#8a2320] transition-colors"
+        >
+          <Icon
+            name="lucide:chevron-right"
+            size={18}
+            is:inline
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    </div>
+
+    <div
+      data-carousel-track
+      class="relative mt-9 md:mt-14 h-[300px] sm:h-[38vw] sm:max-h-[480px] sm:min-h-[300px] [perspective:1400px] touch-pan-y select-none"
+      aria-roledescription="carousel"
+      aria-label="Foto kegiatan"
+    >
+      {slides.map((slide) => (
+        <button
+          type="button"
+          data-carousel-slide={slide.index}
+          aria-label={slide.label}
+          aria-hidden={slide.hidden ? "true" : undefined}
+          tabindex={slide.hidden ? -1 : 0}
+          class="absolute left-1/2 top-0 h-full w-[76vw] sm:w-[34vw] max-w-[560px] -ml-[38vw] sm:-ml-[17vw] lg:-ml-[min(17vw,280px)] overflow-hidden bg-[#1E1715] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
+          style={slide.style}
+        >
+          <MediaImage
+            src={slide.image}
+            alt=""
+            class="absolute inset-0 h-full w-full object-cover pointer-events-none"
+            sizes="(max-width: 640px) 72vw, 560px"
+          />
+        </button>
+      ))}
+    </div>
+
+    <p
+      data-carousel-caption
+      class="max-w-3xl mx-auto mt-9 px-4 text-center font-sans text-[15px] leading-relaxed text-white/85 min-h-[3em]"
+      aria-live="polite"
+    >
+      {photos[current]?.title}
+    </p>
+    <p
+      data-carousel-counter
+      class="mt-2 text-center font-sans text-xs tracking-[0.2em] text-white/60"
+    >
+      {pad2(current + 1)} / {pad2(total)}
+    </p>
+    <div
+      data-carousel-dots
+      role="group"
+      class="mt-4 flex items-center justify-center gap-2"
+      aria-label="Pilih foto"
+    >
+      {photos.map((photo, i) => (
+        <button
+          type="button"
+          data-carousel-dot={i}
+          aria-label={`Tampilkan foto ${i + 1}: ${photo.title}`}
+          aria-current={i === current ? "true" : undefined}
+          class={`h-2 w-2 rounded-full transition-colors ${i === current ? "bg-[#E8B37C]" : "bg-white/30 hover:bg-white/60"}`}
+        ></button>
+      ))}
+    </div>
+    <div class="mt-6 text-center sm:hidden">
+      <a
+        href="/galeri/"
+        class="inline-flex items-center gap-2 font-sans text-sm font-semibold text-[#E8B37C]"
+      >
+        Lihat semua foto{" "}
+        <Icon
+          name="lucide:arrow-right"
+          size={15}
+          is:inline
+          aria-hidden="true"
+        />
+      </a>
+    </div>
+    <script
+      is:inline
+      type="application/json"
+      data-carousel-data
+      set:html={safeJsonScript(photos)}
+    ></script>
+  </section>
+)}
+
+<script>
+  import "@/scripts/carousel";
+</script>

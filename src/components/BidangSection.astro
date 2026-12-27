@@ -1,0 +1,144 @@
+---
+import MediaImage from "@/components/MediaImage.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import { bidangPengurus } from "@/lib/data";
+import { safeJsonScript } from "@/lib/json";
+
+interface Props {
+  photos?: string[];
+}
+
+const { photos = [] } = Astro.props;
+
+const FALLBACK_PHOTOS = [
+  "/images/hero-bg.jpeg",
+  "/images/hero-bg-2.jpeg",
+  "/images/hero-bg-3.jpeg",
+];
+
+const LOCAL_DIMENSIONS: Record<string, { width: number; height: number }> = {
+  "/images/hero-bg.jpeg": { width: 1504, height: 1000 },
+  "/images/hero-bg-2.jpeg": { width: 1280, height: 851 },
+  "/images/hero-bg-3.jpeg": { width: 1280, height: 851 },
+};
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const pool = photos.length > 0 ? photos.slice(0, 8) : FALLBACK_PHOTOS;
+const active = 0;
+const sel = bidangPengurus[active];
+const tabs = bidangPengurus.map((item, index) => ({
+  ...item,
+  index,
+  number: pad2(index + 1),
+  shortName: item.name.replace(/^Bidang\s+/, ""),
+}));
+---
+
+<section
+  id="bidang"
+  data-bidang
+  class="relative overflow-hidden bg-[#120D0C] text-white px-4 md:px-8 py-16 md:py-32"
+>
+  <div
+    aria-hidden="true"
+    class="absolute -left-[10%] -bottom-[30%] w-[60vw] max-w-[800px] aspect-square bg-[radial-gradient(closest-side,rgba(164,42,40,0.35),rgba(164,42,40,0)_70%)]"
+  ></div>
+  <div class="relative max-w-7xl mx-auto">
+    <SectionHeading
+      index="03"
+      label="Bidang Kegiatan"
+      tone="dark"
+      class="max-w-3xl mb-8 md:mb-14"
+    >
+      Delapan bidang, satu semangat{" "}
+      <span class="italic text-[#E8B37C]">pengabdian</span>.
+    </SectionHeading>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-5 lg:gap-16 items-stretch">
+      <div
+        role="tablist"
+        aria-label="Bidang kegiatan"
+        aria-orientation="vertical"
+        class="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-2 lg:gap-0 lg:border-t lg:border-white/12"
+      >
+        {tabs.map((item) => {
+          const on = item.index === active;
+          return (
+            <button
+              type="button"
+              role="tab"
+              id={`bidang-tab-${item.index}`}
+              data-bidang-tab={item.index}
+              aria-selected={on ? "true" : "false"}
+              aria-controls="bidang-panel"
+              tabindex={on ? 0 : -1}
+              class={`min-w-0 lg:w-full flex items-baseline gap-2 lg:gap-4 text-left border lg:border-0 lg:border-b lg:border-white/12 px-3 py-2.5 lg:py-4 transition-all duration-300 ${on ? "bg-[#A42A28] border-[#A42A28] text-white lg:bg-[#A42A28]/90 lg:px-5" : "border-white/20 text-white/75 lg:px-1 hover:text-white"}`}
+            >
+              <span class="font-serif italic text-xs lg:text-sm text-[#D9A56F] lg:w-6 flex-shrink-0">
+                {item.number}
+              </span>
+              <span class="font-serif text-[14px] leading-tight lg:leading-normal lg:text-[23px] font-semibold">
+                <span class="hidden lg:inline">Bidang </span>
+                {item.shortName}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id="bidang-panel"
+        data-bidang-panel
+        aria-labelledby={`bidang-tab-${active}`}
+        class="relative min-h-[320px] md:min-h-[460px] overflow-hidden bg-[#1E1715]"
+      >
+        {pool.map((src, i) => {
+          const dimensions = LOCAL_DIMENSIONS[src];
+          return (
+            <MediaImage
+              src={src}
+              alt=""
+              class={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i === active % pool.length ? "opacity-50" : "opacity-0"}`}
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              width={dimensions?.width}
+              height={dimensions?.height}
+            />
+          );
+        })}
+        <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(18,13,12,0.1)_0%,rgba(18,13,12,0.92)_78%)]" />
+        <div class="absolute inset-x-0 bottom-0 p-6 md:p-11">
+          <p
+            data-bidang-number
+            class="font-serif text-[76px] md:text-[120px] leading-[0.9] font-extrabold text-[#E8B37C]/95"
+            aria-hidden="true"
+          >
+            {pad2(active + 1)}
+          </p>
+          <h3
+            data-bidang-title
+            class="mt-3 font-serif text-[28px] md:text-[40px] leading-[1.1] font-bold"
+          >
+            {sel.name}
+          </h3>
+          <p
+            data-bidang-desc
+            class="mt-3 font-sans text-base md:text-[16.5px] leading-[1.65] text-white/85 max-w-md"
+          >
+            {sel.desc}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script
+    is:inline
+    type="application/json"
+    data-bidang-data
+    set:html={safeJsonScript(bidangPengurus)}
+  ></script>
+</section>
+
+<script>
+  import "@/scripts/bidang";
+</script>

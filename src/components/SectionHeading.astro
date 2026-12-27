@@ -6,6 +6,7 @@ interface Props {
   tone?: "light" | "dark";
   class?: string;
   className?: string;
+  "data-reveal"?: boolean | string;
 }
 
 const {
@@ -15,12 +16,13 @@ const {
   tone = "light",
   class: astroClass,
   className: legacyClassName = "",
+  ...rest
 } = Astro.props;
 const className = astroClass ?? legacyClassName;
 const dark = tone === "dark";
 ---
 
-<div class={className}>
+<div class={className} {...rest}>
   <p
     class={`flex items-center gap-3 mb-4 font-sans text-xs font-semibold tracking-[0.24em] uppercase ${dark ? "text-[#D9A56F]" : "text-[#8F6440]"}`}
   >
