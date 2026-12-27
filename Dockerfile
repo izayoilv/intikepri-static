@@ -1,14 +1,15 @@
 # syntax=docker/dockerfile:1
-FROM node:26.12-alpine3.24 AS builder
+FROM node:26.15.1-alpine3.24 AS builder
 WORKDIR /app
-RUN --mount=type=cache,target=/root/.npm npm install -g pnpm@12.15
-COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.npm npm install -g bun@1.5.0
+COPY --link package.json bun.lock ./
+RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 COPY --link . .
 RUN --mount=type=cache,target=/app/.next/cache \
-    mkdir -p src/data && touch src/data/{news,gallery,business,agenda,document,video}.json && pnpm build
+    mkdir -p src/data && touch src/data/{news,gallery,business,agenda,document,video}.json && bun run build
 
-FROM node:26.12-alpine3.24 AS compress
+FROM node:26.15.1-alpine3.24 AS compress
 WORKDIR /app
 RUN apk add --no-cache brotli zstd
 COPY --link --from=builder /app/dist /app/dist

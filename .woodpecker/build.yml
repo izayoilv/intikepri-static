@@ -11,8 +11,7 @@ when:
       - scripts/**/*
       - tests/**/*
       - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
+      - bun.lock
       - next.config.ts
       - tsconfig.json
       - postcss.config.mjs
@@ -36,7 +35,7 @@ clone:
 
 steps:
   test-fetch:
-    image: node:26.12-alpine3.24
+    image: node:26.15.1-alpine3.24
     commands:
       - apk add --no-cache curl jq
       - node --test tests/fetch-cms-data.test.mjs
