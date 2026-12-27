@@ -145,7 +145,7 @@ export function initNavbar(): void {
 
     for (const link of mobileLinks) {
       const active = isActive(link);
-      if (active) link.setAttribute("aria-current", "page");
+      if (active && open) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
       setClass(
         link,
