@@ -52,10 +52,31 @@ test.describe("Astro foundation", () => {
     ).toHaveAttribute("href", "/bergabung/");
     await expect(footer).toContainText("Perhimpunan Indonesia Tionghoa");
 
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
-      /noindex/,
+      "noindex",
     );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      "Halaman tidak ditemukan | INTI Kepri",
+    );
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
+      "content",
+      "Halaman tidak ditemukan | INTI Kepri",
+    );
+    await expect(
+      page.locator('meta[name="twitter:image:alt"]'),
+    ).toHaveAttribute(
+      "content",
+      "INTI Kepri — Perhimpunan Indonesia Tionghoa Provinsi Kepulauan Riau",
+    );
+    await expect(
+      page.locator('meta[name="twitter:image:width"]'),
+    ).toHaveAttribute("content", "1200");
+    await expect(
+      page.locator('meta[name="twitter:image:height"]'),
+    ).toHaveAttribute("content", "630");
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   });
 
@@ -85,6 +106,10 @@ test.describe("Astro foundation", () => {
   });
 
   test("build output contains Workers headers, icon assets, and Astro assets", () => {
+    test.skip(
+      Boolean(process.env.INTIKEPRI_BASE_URL),
+      "Local dist artifacts are only available during local builds",
+    );
     for (const file of [
       "_headers",
       "favicon.ico",

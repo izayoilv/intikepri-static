@@ -24,6 +24,7 @@ describe("buildPageMeta", () => {
       imageAlt: DEFAULT_OG_IMAGE.alt,
       type: "website",
       noindex: false,
+      robots: "index, follow",
     });
   });
 
@@ -126,7 +127,19 @@ describe("buildPageMeta", () => {
     });
 
     expect(meta.noindex).toBe(true);
+    expect(meta.robots).toBe("noindex, follow");
     expect(meta.fullTitle).toBe("Halaman tidak ditemukan | INTI Kepri");
+  });
+
+  it("emits the index directive for indexable pages", () => {
+    const meta = buildPageMeta({
+      title: "Berita & Kegiatan",
+      description: "Deskripsi",
+      path: "/berita/",
+      noindex: false,
+    });
+
+    expect(meta.robots).toBe("index, follow");
   });
 
   it("exports the site constants and default OG image", () => {

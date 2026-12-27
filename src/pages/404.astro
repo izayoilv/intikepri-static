@@ -11,7 +11,13 @@ const meta = buildPageMeta({
 });
 ---
 
-<BaseLayout meta={meta} showFooterCta={false} noindex canonical={false}>
+<BaseLayout
+  meta={meta}
+  showFooterCta={false}
+  noindex
+  canonical={false}
+  useDefaultSocialMetadata
+>
   <main class="min-h-[70vh] bg-white flex items-center justify-center px-4 pt-24 pb-16">
     <div class="text-center">
       <p

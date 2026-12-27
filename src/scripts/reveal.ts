@@ -1,14 +1,15 @@
 const REVEAL_SELECTOR = "[data-reveal]";
 
-export function initReveal(root: ParentNode = document): void {
+export function initReveal(root?: ParentNode): void {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return;
   }
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   if (typeof IntersectionObserver === "undefined") return;
 
+  const scope = root ?? document;
   const elements = Array.from(
-    root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR),
+    scope.querySelectorAll<HTMLElement>(REVEAL_SELECTOR),
   );
   if (elements.length === 0) return;
 

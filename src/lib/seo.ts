@@ -20,6 +20,8 @@ export interface PageMetaInput {
   noindex?: boolean;
 }
 
+export type RobotsDirective = "index, follow" | "noindex, follow";
+
 export interface PageMeta {
   title: string;
   fullTitle: string;
@@ -30,6 +32,7 @@ export interface PageMeta {
   type: "website" | "article";
   publishedTime?: string;
   noindex: boolean;
+  robots: RobotsDirective;
 }
 
 function normalizeCanonicalPath(rawPath: string): string {
@@ -75,5 +78,6 @@ export function buildPageMeta({
     type,
     ...(type === "article" && publishedTime ? { publishedTime } : {}),
     noindex,
+    robots: noindex ? "noindex, follow" : "index, follow",
   };
 }

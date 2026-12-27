@@ -122,7 +122,7 @@ body {
   animation: hero-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
 
-/* Scroll reveal (see src/lib/use-reveal.ts). Only elements below the fold get
+/* Scroll reveal (see src/scripts/reveal.ts). Only elements below the fold get
    .reveal-pending, and only after JavaScript runs. */
 .reveal-pending {
   opacity: 0;

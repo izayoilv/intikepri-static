@@ -31,6 +31,41 @@ describe("imageTransformUrl", () => {
     ).toBe(
       `${TRANSFORM_PREFIX}640,quality=70,format=webp,fit=cover/assets/news/a.jpg`,
     );
+    expect(
+      imageTransformUrl(R2_IMAGE, 640, {
+        quality: 1,
+        format: "baseline-jpeg",
+        fit: "contain",
+      }),
+    ).toBe(
+      `${TRANSFORM_PREFIX}640,quality=1,format=baseline-jpeg,fit=contain/assets/news/a.jpg`,
+    );
+    expect(
+      imageTransformUrl(R2_IMAGE, 640, { quality: 100, fit: "pad" }),
+    ).toBe(
+      `${TRANSFORM_PREFIX}640,quality=100,format=auto,fit=pad/assets/news/a.jpg`,
+    );
+  });
+
+  it("rejects non-integer or out-of-range quality", () => {
+    for (const quality of [0, 101, 80.5, Number.NaN]) {
+      expect(() => imageTransformUrl(R2_IMAGE, 640, { quality })).toThrow(
+        "Unsupported image quality",
+      );
+    }
+  });
+
+  it("rejects formats and fits outside the allowlist", () => {
+    expect(() =>
+      imageTransformUrl(R2_IMAGE, 640, {
+        format: "svg" as never,
+      }),
+    ).toThrow("Unsupported image format");
+    expect(() =>
+      imageTransformUrl(R2_IMAGE, 640, {
+        fit: "stretch" as never,
+      }),
+    ).toThrow("Unsupported image fit");
   });
 
   it("strips query and hash while preserving encoded path segments", () => {
