@@ -1,0 +1,37 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import GaleriList from "@/components/GaleriList.astro";
+import { getGallery } from "@/lib/content";
+import { buildPageMeta } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site";
+
+const DESCRIPTION =
+  "Dokumentasi kegiatan INTI Kepulauan Riau dalam foto: bakti sosial, pertemuan, perayaan budaya, dan program kemasyarakatan.";
+
+const meta = buildPageMeta({
+  title: "Galeri & Dokumentasi",
+  description: DESCRIPTION,
+  path: "/galeri/",
+});
+
+const collectionPageLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Galeri & Dokumentasi INTI Kepri",
+  url: `${SITE_URL}/galeri/`,
+  description: DESCRIPTION,
+  isPartOf: { "@type": "WebSite", url: `${SITE_URL}/` },
+};
+
+const items = getGallery();
+---
+
+<BaseLayout meta={meta} jsonLd={collectionPageLd}>
+  <main>
+    <div class="pt-16">
+      <Breadcrumb items={[{ label: "Galeri" }]} />
+      <GaleriList items={items} />
+    </div>
+  </main>
+</BaseLayout>

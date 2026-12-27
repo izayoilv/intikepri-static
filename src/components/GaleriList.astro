@@ -1,0 +1,200 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import { galeriPageItems, galeriTotalPages } from "@/lib/galeri";
+import { safeJsonScript } from "@/lib/json";
+import type { GalleryPhoto } from "@/types";
+
+interface Props {
+  items?: GalleryPhoto[];
+}
+
+const { items = [] } = Astro.props;
+const totalPages = galeriTotalPages(items.length);
+const currentPage = 1;
+const pageItems = galeriPageItems(items, currentPage);
+const firstPhoto = pageItems[0];
+const payload = { items };
+
+const GRID_SIZES = "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw";
+const LIGHTBOX_SIZES = "(max-width: 1024px) 100vw, 1024px";
+---
+
+<section class="py-16 md:py-24 bg-white min-h-[60vh]" data-galeri-list>
+  <div class="max-w-7xl mx-auto px-4 md:px-8">
+    <div class="mb-12">
+      <p class="text-[#8F6440] font-sans text-sm tracking-[0.3em] uppercase mb-3">
+        Galeri
+      </p>
+      <h1 class="font-serif text-3xl md:text-4xl font-bold text-[#1A1A1A]">
+        Galeri &amp; Dokumentasi
+      </h1>
+      <p class="font-sans text-sm text-[#6B6B6B] mt-3 max-w-2xl">
+        Dokumentasi kegiatan INTI Kepulauan Riau: bakti sosial, pertemuan,
+        perayaan budaya, dan momen kebersamaan komunitas.
+      </p>
+    </div>
+
+    <div data-galeri-results>
+      {items.length === 0 ? (
+        <div class="text-center py-20">
+          <Icon
+            name="lucide:images"
+            size={40}
+            is:inline
+            aria-hidden="true"
+            class="mx-auto text-[#E5E5E5] mb-4"
+          />
+          <p class="text-[#6B6B6B] font-sans">
+            Belum ada dokumentasi yang dipublikasikan.
+          </p>
+        </div>
+      ) : (
+        <div
+          class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
+          data-galeri-grid
+        >
+          {pageItems.map((photo, index) => (
+            <button
+              type="button"
+              data-galeri-trigger={index}
+              class="group relative aspect-[4/3] bg-[#F7F7F7] overflow-hidden text-left"
+              aria-label={`Perbesar foto: ${photo.title}`}
+            >
+              <MediaImage
+                src={photo.image}
+                alt={photo.title}
+                sizes={GRID_SIZES}
+                class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {totalPages > 1 && (
+      <div
+        class="flex items-center justify-center gap-4 mt-12"
+        data-galeri-pagination
+      >
+        <button
+          type="button"
+          data-galeri-prev
+          disabled={currentPage === 1}
+          class="p-2 border border-[#E5E5E5] text-[#666666] disabled:opacity-30 hover:border-[#A42A28]/40"
+          aria-label="Halaman sebelumnya"
+        >
+          <Icon
+            name="lucide:chevron-left"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </button>
+        <span class="font-sans text-sm text-[#666666]" data-galeri-page>
+          {currentPage} / {totalPages}
+        </span>
+        <button
+          type="button"
+          data-galeri-next
+          disabled={currentPage === totalPages}
+          class="p-2 border border-[#E5E5E5] text-[#666666] disabled:opacity-30 hover:border-[#A42A28]/40"
+          aria-label="Halaman berikutnya"
+        >
+          <Icon
+            name="lucide:chevron-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    )}
+  </div>
+
+  {firstPhoto && (
+    <div
+      hidden
+      data-galeri-lightbox
+      class="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Foto: ${firstPhoto.title}`}
+      aria-hidden="true"
+    >
+      <button
+        type="button"
+        data-galeri-close
+        class="absolute top-4 right-4 p-2 text-white/60 hover:text-white transition-colors z-10"
+        aria-label="Tutup galeri"
+      >
+        <Icon name="lucide:x" size={24} is:inline aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        data-galeri-photo-prev
+        hidden={pageItems.length <= 1}
+        class="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 p-3 text-white/60 hover:text-white transition-colors z-10"
+        aria-label="Foto sebelumnya"
+      >
+        <Icon
+          name="lucide:chevron-left"
+          size={28}
+          is:inline
+          aria-hidden="true"
+        />
+      </button>
+      <button
+        type="button"
+        data-galeri-photo-next
+        hidden={pageItems.length <= 1}
+        class="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 p-3 text-white/60 hover:text-white transition-colors z-10"
+        aria-label="Foto berikutnya"
+      >
+        <Icon
+          name="lucide:chevron-right"
+          size={28}
+          is:inline
+          aria-hidden="true"
+        />
+      </button>
+      <div class="max-w-5xl w-full" data-galeri-lightbox-content>
+        <MediaImage
+          src={firstPhoto.image}
+          alt={firstPhoto.title}
+          width={1600}
+          height={900}
+          sizes={LIGHTBOX_SIZES}
+          class="w-full max-h-[75vh] object-contain"
+        />
+        <div class="mt-4 flex items-start justify-between gap-4">
+          <p
+            class="font-sans text-sm text-white/85 leading-snug"
+            data-galeri-lightbox-title
+          >
+            {firstPhoto.title}
+          </p>
+          <span
+            class="font-sans text-xs text-white/60 whitespace-nowrap"
+            data-galeri-lightbox-counter
+          >
+            1 / {pageItems.length}
+          </span>
+        </div>
+      </div>
+    </div>
+  )}
+
+  <script
+    is:inline
+    type="application/json"
+    data-galeri-list-data
+    set:html={safeJsonScript(payload)}
+  ></script>
+</section>
+
+<script>
+  import "@/scripts/galeri";
+</script>

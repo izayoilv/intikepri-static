@@ -1,8 +1,19 @@
 const FOCUSABLE =
   'a[href], button:not([disabled]), iframe, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
+function focusableNodes(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (node) => {
+      if (node.hidden || node.closest("[hidden]")) return false;
+      if (node.getAttribute("aria-hidden") === "true") return false;
+      if (node instanceof HTMLButtonElement && node.disabled) return false;
+      return node.getClientRects().length > 0;
+    },
+  );
+}
+
 export function focusFirstFocusable(container: HTMLElement): void {
-  container.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+  focusableNodes(container)[0]?.focus();
 }
 
 export function restoreFocus(element: HTMLElement | null | undefined): void {
@@ -23,9 +34,7 @@ export function trapDialogFocus(
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Tab") return;
-    const nodes = Array.from(
-      container.querySelectorAll<HTMLElement>(FOCUSABLE),
-    );
+    const nodes = focusableNodes(container);
     if (nodes.length === 0) return;
     const first = nodes[0];
     const last = nodes[nodes.length - 1];
