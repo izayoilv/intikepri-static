@@ -40,9 +40,7 @@ describe("imageTransformUrl", () => {
     ).toBe(
       `${TRANSFORM_PREFIX}640,quality=1,format=baseline-jpeg,fit=contain/assets/news/a.jpg`,
     );
-    expect(
-      imageTransformUrl(R2_IMAGE, 640, { quality: 100, fit: "pad" }),
-    ).toBe(
+    expect(imageTransformUrl(R2_IMAGE, 640, { quality: 100, fit: "pad" })).toBe(
       `${TRANSFORM_PREFIX}640,quality=100,format=auto,fit=pad/assets/news/a.jpg`,
     );
   });
