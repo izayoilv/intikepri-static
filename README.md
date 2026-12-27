@@ -67,3 +67,14 @@ pnpm test:e2e
 ## Deploy
 
 Woodpecker (`.woodpecker/build.yml`) builds the image on every push to `main` (and on a Woodpecker cron, if configured) and pushes it to `registry.kudofools.dev`. Flux updates the image tag in `deploy/deployment.yaml`; the Kubernetes manifests for the app live in `deploy/`. Response headers and caching are configured in `config.toml` (static-web-server).
+
+## CMS rebuild workflow
+
+`.github/workflows/cms-rebuild.yml` runs on the `repository_dispatch` event `cms-content-updated` (and on manual `workflow_dispatch` with a required numeric `content_version` input). It fetches the CMS feeds from `${CMS_BASE_URL}/api`, validates them with `pnpm test:fetch`, builds the static export with `pnpm build`, and sends the result to the CMS `POST /internal/build-callback` endpoint with run metadata.
+
+Configure the repository for staging:
+
+- Variable `CMS_BASE_URL=https://intikepri-cms-staging.izayoilv.workers.dev` (the workflow falls back to this staging URL when the variable is unset).
+- Secret `BUILD_CALLBACK_SECRET` matching the CMS Worker `BUILD_CALLBACK_SECRET` secret.
+
+Deployment to Workers Static Assets and production configuration are added in the static-site migration phase.

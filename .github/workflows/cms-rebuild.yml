@@ -1,0 +1,84 @@
+name: cms-rebuild
+
+on:
+  repository_dispatch:
+    types: [cms-content-updated]
+  workflow_dispatch:
+    inputs:
+      content_version:
+        description: CMS content_version to report to the build callback
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cms-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      CMS_BASE_URL: ${{ vars.CMS_BASE_URL }}
+      CONTENT_VERSION: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.content_version || inputs.content_version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.15.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.12"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test:fetch
+
+      - name: Fetch CMS data
+        run: |
+          set -eu
+          base="${CMS_BASE_URL:-https://intikepri-cms-staging.izayoilv.workers.dev}"
+          base="${base%/}"
+          API_BASE="$base/api" sh scripts/fetch-cms-data.sh
+          for f in news gallery business agenda document video; do
+            test -s "src/data/$f.json"
+          done
+
+      - run: pnpm build
+
+      - name: Notify CMS build callback
+        if: always()
+        env:
+          BUILD_CALLBACK_SECRET: ${{ secrets.BUILD_CALLBACK_SECRET }}
+        run: |
+          set -eu
+          base="${CMS_BASE_URL:-https://intikepri-cms-staging.izayoilv.workers.dev}"
+          base="${base%/}"
+          version="${CONTENT_VERSION:-}"
+          case "$version" in
+            ''|*[!0-9]*)
+              echo "ERROR: missing numeric content_version" >&2
+              exit 1
+              ;;
+          esac
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ "${{ job.status }}" = "success" ]; then
+            payload=$(jq -n --argjson v "$version" --arg run_id "$GITHUB_RUN_ID" --arg run_url "$run_url" \
+              '{content_version: $v, status: "success", run_id: $run_id, run_url: $run_url}')
+          else
+            payload=$(jq -n --argjson v "$version" --arg run_id "$GITHUB_RUN_ID" --arg run_url "$run_url" \
+              '{content_version: $v, status: "failure", run_id: $run_id, run_url: $run_url, error: "Static site build failed"}')
+          fi
+          curl -fsS --connect-timeout 10 --max-time 30 \
+            -X POST "$base/internal/build-callback" \
+            -H "Authorization: Bearer ${BUILD_CALLBACK_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d "$payload"
