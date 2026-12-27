@@ -1,0 +1,37 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Pustaka from "@/components/Pustaka.astro";
+import { getDocuments, getVideos } from "@/lib/content";
+import {
+  parsePustakaDocuments,
+  parsePustakaVideos,
+  pustakaCollectionLd,
+  pustakaVideoListLd,
+} from "@/lib/pustaka";
+import { buildPageMeta } from "@/lib/seo";
+
+const DESCRIPTION =
+  "Rekaman kegiatan dan dokumen resmi Perhimpunan Indonesia Tionghoa (INTI) Provinsi Kepulauan Riau: makalah, laporan, dan publikasi.";
+
+const meta = buildPageMeta({
+  title: "Pustaka & Media",
+  description: DESCRIPTION,
+  path: "/pustaka/",
+});
+
+const videos = parsePustakaVideos(getVideos()) ?? [];
+const documents = parsePustakaDocuments(getDocuments()) ?? [];
+const collectionLd = pustakaCollectionLd();
+const videoLd = pustakaVideoListLd(videos);
+const jsonLd = videoLd ? [collectionLd, videoLd] : collectionLd;
+---
+
+<BaseLayout meta={meta} jsonLd={jsonLd}>
+  <main>
+    <div class="pt-16">
+      <Breadcrumb items={[{ label: "Pustaka" }]} />
+      <Pustaka videos={videos} documents={documents} />
+    </div>
+  </main>
+</BaseLayout>

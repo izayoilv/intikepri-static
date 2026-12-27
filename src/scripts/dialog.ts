@@ -6,6 +6,7 @@ function focusableNodes(container: HTMLElement): HTMLElement[] {
     (node) => {
       if (node.hidden || node.closest("[hidden]")) return false;
       if (node.getAttribute("aria-hidden") === "true") return false;
+      if (node.getAttribute("tabindex") === "-1") return false;
       if (node instanceof HTMLButtonElement && node.disabled) return false;
       return node.getClientRects().length > 0;
     },
