@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 
 import { agendaStatus, sortAgenda } from "@/lib/agenda";
 import { dayMonthShortID } from "@/lib/format";
+import { safeJsonScript } from "@/lib/json";
 import type { AgendaEvent } from "@/types";
 
 interface Props {
@@ -19,7 +20,7 @@ const events = sortAgenda(
 ---
 
 {events.length > 0 && (
-  <section class="py-14 md:py-20 bg-[#FAF6EF]">
+  <section class="py-14 md:py-20 bg-[#FAF6EF]" data-agenda-home>
     <div class="max-w-4xl mx-auto px-4 md:px-8">
       <div
         class="agenda-reveal flex items-end justify-between mb-8"
@@ -47,7 +48,10 @@ const events = sortAgenda(
         </a>
       </div>
 
-      <div class="relative border-l border-[#DDDDDD] ml-1.5">
+      <div
+        class="relative border-l border-[#DDDDDD] ml-1.5"
+        data-agenda-home-list
+      >
         {events.map((event) => (
           <a
             href={`/agenda/${event.slug}/`}
@@ -124,5 +128,16 @@ const events = sortAgenda(
         </a>
       </div>
     </div>
+
+    <script
+      is:inline
+      type="application/json"
+      data-agenda-home-data
+      set:html={safeJsonScript({ items: initialItems })}
+    ></script>
   </section>
 )}
+
+<script>
+  import "@/scripts/agenda-home";
+</script>

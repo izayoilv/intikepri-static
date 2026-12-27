@@ -1,0 +1,25 @@
+---
+import AgendaList from "@/components/AgendaList.astro";
+import BaseLayout from "@/components/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import { getAgenda } from "@/lib/content";
+import { buildPageMeta } from "@/lib/seo";
+
+const meta = buildPageMeta({
+  title: "Agenda Kegiatan",
+  description:
+    "Agenda dan jadwal kegiatan INTI Kepulauan Riau: bakti sosial, rapat, perayaan budaya, dan program kemasyarakatan yang akan datang.",
+  path: "/agenda/",
+});
+
+const items = getAgenda();
+---
+
+<BaseLayout meta={meta}>
+  <main>
+    <div class="pt-16">
+      <Breadcrumb items={[{ label: "Agenda" }]} />
+      <AgendaList items={items} />
+    </div>
+  </main>
+</BaseLayout>

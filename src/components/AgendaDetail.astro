@@ -1,0 +1,243 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import { agendaRelatedEvents } from "@/lib/agenda-detail";
+import { formatDateID } from "@/lib/format";
+import { safeJsonScript } from "@/lib/json";
+import type { AgendaEvent } from "@/types";
+
+interface Props {
+  event: AgendaEvent | null;
+  all?: AgendaEvent[];
+}
+
+const { event, all = [] } = Astro.props;
+const related = event ? agendaRelatedEvents(all, event.slug, null) : [];
+const timeText = event
+  ? event.end_time
+    ? `${event.start_time} – ${event.end_time}`
+    : event.start_time
+  : "";
+
+const infoItems = event
+  ? [
+      {
+        icon: "lucide:calendar",
+        label: "Tanggal",
+        value: formatDateID(event.date),
+        date: event.date,
+      },
+      ...(event.start_time
+        ? [{ icon: "lucide:clock", label: "Waktu", value: timeText }]
+        : []),
+      {
+        icon: "lucide:map-pin",
+        label: "Tempat",
+        value: event.venue
+          ? `${event.venue}, ${event.location}`
+          : event.location,
+      },
+      ...(event.organization
+        ? [
+            {
+              icon: "lucide:users",
+              label: "Penyelenggara",
+              value: event.organization,
+            },
+          ]
+        : []),
+    ]
+  : [];
+---
+
+{!event ? (
+  <div class="min-h-[60vh] bg-[#F7F7F7]">
+    <div class="max-w-4xl mx-auto px-4 md:px-8 py-20 text-center">
+      <h1 class="font-serif text-2xl font-bold text-[#1A1A1A] mb-4">
+        Agenda tidak ditemukan
+      </h1>
+      <a href="/agenda/" class="text-[#A42A28] font-sans text-sm">
+        Kembali ke daftar agenda
+      </a>
+    </div>
+  </div>
+) : (
+  <div class="bg-[#F7F7F7]" data-agenda-detail>
+    <div class="bg-[#1A1A1A] py-14 md:py-20 mt-5">
+      <div class="max-w-4xl mx-auto px-4 md:px-8">
+        <a
+          href="/agenda/"
+          class="inline-flex items-center gap-2 text-white/60 hover:text-white font-sans text-sm mb-8 transition-colors"
+        >
+          <Icon
+            name="lucide:arrow-left"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />{" "}
+          Kembali ke Agenda
+        </a>
+        <div
+          class="flex flex-wrap items-center gap-2 mb-4"
+          data-agenda-status-badges
+        >
+          {event.category && (
+            <span class="inline-block bg-[#A42A28] text-white text-xs font-sans px-3 py-1">
+              {event.category}
+            </span>
+          )}
+          <span class="inline-block border border-white/20 text-white/70 text-xs font-sans px-3 py-1">
+            {event.location}
+          </span>
+        </div>
+        <h1 class="font-serif text-2xl md:text-4xl font-bold text-white mb-5 leading-tight">
+          {event.title}
+        </h1>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-white/70 font-sans text-sm">
+          <span class="flex items-center gap-1.5">
+            <Icon
+              name="lucide:calendar"
+              size={14}
+              is:inline
+              aria-hidden="true"
+            />{" "}
+            <time datetime={event.date}>{formatDateID(event.date)}</time>
+          </span>
+          {event.start_time && (
+            <span class="flex items-center gap-1.5">
+              <Icon
+                name="lucide:clock"
+                size={14}
+                is:inline
+                aria-hidden="true"
+              />{" "}
+              {timeText}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-4 md:px-8 py-12">
+      <div class="bg-white border border-[#E5E5E5] border-t-2 border-t-[#A42A28] p-6 md:p-8 mb-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
+          {infoItems.map((item) => (
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 flex-shrink-0 bg-[#A42A28]/10 flex items-center justify-center">
+                <Icon
+                  name={item.icon}
+                  size={16}
+                  is:inline
+                  aria-hidden="true"
+                  class="text-[#A42A28]"
+                />
+              </div>
+              <div class="min-w-0">
+                <p class="font-sans text-[10px] tracking-[0.2em] uppercase text-[#6B6B6B]">
+                  {item.label}
+                </p>
+                <p class="font-sans text-sm text-[#1A1A1A] font-medium mt-0.5">
+                  {item.date ? (
+                    <time datetime={item.date}>{item.value}</time>
+                  ) : (
+                    item.value
+                  )}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <article class="bg-white border border-[#E5E5E5] overflow-hidden">
+        {event.image && (
+          <div class="relative aspect-[16/9] bg-[#EEEEEE]">
+            <MediaImage
+              src={event.image}
+              alt={`Foto ${event.title}`}
+              class="absolute inset-0 h-full w-full object-cover"
+              sizes="(max-width: 896px) 100vw, 832px"
+            />
+          </div>
+        )}
+        <div class="p-6 md:p-10">
+          <div class="prose prose-sm max-w-none text-[#444444] font-sans leading-loose whitespace-pre-line">
+            {event.description}
+          </div>
+        </div>
+      </article>
+
+      {related.length > 0 && (
+        <section class="mt-16" data-agenda-related>
+          <div class="flex items-end justify-between mb-8">
+            <div>
+              <p class="text-[#8F6440] font-sans text-xs tracking-[0.3em] uppercase mb-2">
+                Jangan Lewatkan
+              </p>
+              <h2 class="font-serif text-2xl md:text-3xl font-bold text-[#1A1A1A]">
+                Agenda Lainnya
+              </h2>
+            </div>
+            <a
+              href="/agenda/"
+              class="hidden md:inline-flex items-center gap-2 text-[#A42A28] font-sans text-sm font-medium hover:gap-3 transition-all"
+            >
+              Lihat Semua{" "}
+              <Icon
+                name="lucide:arrow-right"
+                size={16}
+                is:inline
+                aria-hidden="true"
+              />
+            </a>
+          </div>
+          <div
+            class="grid grid-cols-1 md:grid-cols-3 gap-6"
+            data-agenda-related-list
+          >
+            {related.map((rel) => (
+              <a href={`/agenda/${rel.slug}/`} class="group">
+                <div class="bg-white border border-[#E5E5E5] hover:shadow-lg transition-shadow h-full p-5">
+                  <p class="font-sans text-xs text-[#6B6B6B] flex items-center gap-1.5 mb-3">
+                    <Icon
+                      name="lucide:calendar"
+                      size={12}
+                      is:inline
+                      aria-hidden="true"
+                      class="text-[#8F6440]"
+                    />
+                    <time datetime={rel.date}>{formatDateID(rel.date)}</time>
+                  </p>
+                  <h3 class="font-serif text-base font-semibold text-[#1A1A1A] mb-2 line-clamp-2 group-hover:text-[#A42A28] transition-colors">
+                    {rel.title}
+                  </h3>
+                  <p class="font-sans text-xs text-[#6B6B6B] flex items-center gap-1">
+                    <Icon
+                      name="lucide:map-pin"
+                      size={12}
+                      is:inline
+                      aria-hidden="true"
+                    />{" "}
+                    {rel.venue || rel.location}
+                  </p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+
+    <script
+      is:inline
+      type="application/json"
+      data-agenda-detail-data
+      set:html={safeJsonScript({ event, all })}
+    ></script>
+  </div>
+)}
+
+<script>
+  import "@/scripts/agenda-detail";
+</script>

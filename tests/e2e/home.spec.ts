@@ -23,6 +23,44 @@ interface BusinessItem {
   sort_order?: number;
 }
 
+interface AgendaItem {
+  slug: string;
+  title: string;
+  date: string;
+  end_date?: string | null;
+  start_time?: string;
+  end_time?: string | null;
+}
+
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function wibMs(date: string, time?: string | null, endOfDay = false): number {
+  const [y, m, d] = date.split("-").map(Number);
+  if (time) {
+    const [hh, mm] = time.split(":").map(Number);
+    return Date.UTC(y, m - 1, d, hh || 0, mm || 0) - WIB_OFFSET_MS;
+  }
+  return endOfDay
+    ? Date.UTC(y, m - 1, d, 23, 59, 59) - WIB_OFFSET_MS
+    : Date.UTC(y, m - 1, d) - WIB_OFFSET_MS;
+}
+
+function agendaStartMs(item: AgendaItem): number {
+  return wibMs(item.date, item.start_time || null);
+}
+
+function agendaEndMs(item: AgendaItem): number {
+  return wibMs(item.end_date || item.date, item.end_time || null, true);
+}
+
+function isAgendaVisible(item: AgendaItem, nowMs: number): boolean {
+  return nowMs <= agendaEndMs(item);
+}
+
+function sortAgenda(items: AgendaItem[]): AgendaItem[] {
+  return [...items].sort((a, b) => agendaStartMs(a) - agendaStartMs(b));
+}
+
 function readData<T>(name: string): T[] {
   const file = path.join(DATA_DIR, `${name}.json`);
   if (!existsSync(file)) return [];
@@ -40,6 +78,7 @@ const isR2 = (url: string | undefined): boolean =>
 const galleryData = readData<GalleryItem>("gallery");
 const newsData = readData<NewsItem>("news");
 const businessData = readData<BusinessItem>("business");
+const agendaData = readData<AgendaItem>("agenda");
 const hasR2Images =
   galleryData.some((item) => isR2(item.image)) ||
   newsData.some((item) => isR2(item.image)) ||
@@ -424,6 +463,69 @@ test.describe("home page", () => {
         { timeout: 10_000 },
       )
       .toBe("1");
+  });
+
+  test("agenda section renders upcoming events or hides when empty", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto("/");
+    const visible = sortAgenda(
+      agendaData.filter((item) => isAgendaVisible(item, Date.now())),
+    ).slice(0, 3);
+    const section = page.locator("[data-agenda-home]");
+
+    if (visible.length === 0) {
+      await expect(section).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Kegiatan Terdekat" }),
+      ).toHaveCount(0);
+    } else {
+      await expect(section).toBeVisible();
+      await expect(
+        section.getByRole("heading", { name: "Kegiatan Terdekat" }),
+      ).toBeVisible();
+      const links = section.locator("[data-agenda-home-list] a");
+      await expect(links).toHaveCount(visible.length);
+      const hrefs = await links.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("href") ?? ""),
+      );
+      expect(hrefs).toEqual(visible.map((item) => `/agenda/${item.slug}/`));
+      const payload = await section
+        .locator("[data-agenda-home-data]")
+        .textContent();
+      const payloadItems = (
+        JSON.parse(payload ?? "{}") as { items?: AgendaItem[] }
+      ).items;
+      expect(Array.isArray(payloadItems)).toBe(true);
+      expect(payloadItems?.length ?? 0).toBeGreaterThanOrEqual(visible.length);
+      for (const item of visible) {
+        expect(payloadItems?.some((entry) => entry.slug === item.slug)).toBe(
+          true,
+        );
+      }
+
+      const noJsContext = await browser.newContext({
+        javaScriptEnabled: false,
+      });
+      const noJsPage = await noJsContext.newPage();
+      await noJsPage.goto("/");
+      await expect(noJsPage.locator("[data-agenda-home]")).toBeVisible();
+      await noJsContext.close();
+    }
+  });
+
+  test("home agenda section is removed when all events have passed", async ({
+    page,
+  }) => {
+    test.skip(agendaData.length === 0, "No agenda data available");
+    const afterAll = Math.max(...agendaData.map(agendaEndMs)) + 60_000;
+    await page.clock.install({ time: new Date(afterAll) });
+    await page.goto("/");
+    await expect(page.locator("[data-agenda-home]")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Kegiatan Terdekat" }),
+    ).toHaveCount(0);
   });
 
   test("R2 images use responsive srcset and local images keep dimensions", async ({

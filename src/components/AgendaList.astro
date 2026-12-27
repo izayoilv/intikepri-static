@@ -1,0 +1,224 @@
+---
+import { Icon } from "astro-icon/components";
+
+import {
+  AGENDA_ALL,
+  computeAgendaList,
+  groupAgendaByMonth,
+} from "@/lib/agenda-list";
+import { dayMonthShortID } from "@/lib/format";
+import { safeJsonScript } from "@/lib/json";
+import type { AgendaEvent } from "@/types";
+
+interface Props {
+  items?: AgendaEvent[];
+}
+
+const { items = [] } = Astro.props;
+const state = computeAgendaList(
+  items,
+  { search: "", category: AGENDA_ALL, status: AGENDA_ALL },
+  null,
+);
+const payload = { items };
+---
+
+<section class="py-16 md:py-24 bg-white min-h-[60vh]" data-agenda-list>
+  <div class="max-w-4xl mx-auto px-4 md:px-8">
+    <div class="mb-10">
+      <p class="text-[#8F6440] font-sans text-sm tracking-[0.3em] uppercase mb-3">
+        Agenda
+      </p>
+      <h1 class="font-serif text-3xl md:text-4xl font-bold text-[#1A1A1A]">
+        Agenda Kegiatan
+      </h1>
+      <p class="font-sans text-sm text-[#6B6B6B] mt-3 max-w-2xl">
+        Jadwal kegiatan INTI Kepulauan Riau. Ikuti dan berpartisipasilah.
+      </p>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-3 mb-3">
+      <div class="relative flex-1">
+        <Icon
+          name="lucide:search"
+          size={16}
+          is:inline
+          aria-hidden="true"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6B6B]"
+        />
+        <input
+          type="text"
+          data-agenda-search
+          placeholder="Cari agenda atau tempat..."
+          aria-label="Cari agenda"
+          class="w-full border border-[#E5E5E5] bg-white pl-9 pr-4 py-2.5 font-sans text-sm text-[#1A1A1A] placeholder:text-[#8A8A8A] focus:outline-none focus:border-[#A42A28]"
+          value=""
+        />
+      </div>
+      {state.categories.length > 2 && (
+        <div class="relative" data-agenda-category-wrap>
+          <select
+            data-agenda-category
+            class="w-full md:w-48 appearance-none border border-[#E5E5E5] bg-white pl-3 pr-8 py-2.5 font-sans text-sm text-[#666666] focus:outline-none focus:border-[#A42A28] cursor-pointer"
+            aria-label="Filter kategori"
+          >
+            {state.categories.map((category) => (
+              <option value={category} selected={category === AGENDA_ALL}>
+                {category === AGENDA_ALL ? "Semua Kategori" : category}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="lucide:chevron-down"
+            size={14}
+            is:inline
+            aria-hidden="true"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B6B] pointer-events-none"
+          />
+        </div>
+      )}
+      <div class="relative">
+        <select
+          data-agenda-status-filter
+          class="w-full md:w-48 appearance-none border border-[#E5E5E5] bg-white pl-3 pr-8 py-2.5 font-sans text-sm text-[#666666] focus:outline-none focus:border-[#A42A28] cursor-pointer"
+          aria-label="Filter status"
+        >
+          <option value="Semua">Semua Status</option>
+          <option value="Akan Datang">Akan Datang</option>
+          <option value="Sedang Berlangsung">Sedang Berlangsung</option>
+        </select>
+        <Icon
+          name="lucide:chevron-down"
+          size={14}
+          is:inline
+          aria-hidden="true"
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B6B] pointer-events-none"
+        />
+      </div>
+    </div>
+
+    <p
+      class="font-sans text-xs text-[#6B6B6B] mb-10"
+      aria-live="polite"
+      data-agenda-count
+    >
+      {state.filtered.length} agenda ditemukan
+    </p>
+
+    <div data-agenda-results>
+      {state.filtered.length === 0 ? (
+        <div class="text-center py-20">
+          <Icon
+            name="lucide:calendar"
+            size={40}
+            is:inline
+            aria-hidden="true"
+            class="mx-auto text-[#E5E5E5] mb-4"
+          />
+          <p class="text-[#6B6B6B] font-sans">
+            {state.visible.length === 0
+              ? "Belum ada agenda terjadwal."
+              : "Tidak ada agenda yang cocok."}
+          </p>
+        </div>
+      ) : (
+        <div
+          class="relative border-l border-[#E5E5E5] ml-2 md:ml-4"
+          data-agenda-timeline
+        >
+          {groupAgendaByMonth(state.filtered).map(([month, monthEvents]) => (
+            <div class="mb-10 last:mb-0">
+              <div class="relative mb-5 -ml-[7px]">
+                <span class="inline-block w-3 h-3 bg-[#A42A28] rounded-full align-middle" />
+                <span
+                  class="ml-3 font-sans text-xs tracking-[0.2em] uppercase text-[#6B6B6B]"
+                  data-agenda-month
+                >
+                  {month}
+                </span>
+              </div>
+              <div class="space-y-4 pl-6 md:pl-8">
+                {monthEvents.map((event) => {
+                  const { day, month: monthShort } = dayMonthShortID(
+                    event.date,
+                  );
+                  return (
+                    <a
+                      href={`/agenda/${event.slug}/`}
+                      class="group flex gap-4 md:gap-6 bg-white border border-[#E5E5E5] hover:border-[#A42A28]/40 hover:shadow-lg transition-all p-4 md:p-5"
+                    >
+                      <time
+                        datetime={event.date}
+                        class="flex-shrink-0 w-14 text-center border-r border-[#E5E5E5] pr-4"
+                      >
+                        <p class="font-serif text-2xl md:text-3xl font-bold text-[#A42A28] leading-none">
+                          {day}
+                        </p>
+                        <p class="font-sans text-[10px] tracking-widest uppercase text-[#6B6B6B] mt-1">
+                          {monthShort}
+                        </p>
+                      </time>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                          {event.category && (
+                            <span class="inline-block bg-[#A42A28]/10 text-[#A42A28] text-[10px] font-sans px-2 py-0.5">
+                              {event.category}
+                            </span>
+                          )}
+                        </div>
+                        <h2 class="font-serif text-base md:text-lg font-semibold text-[#1A1A1A] line-clamp-2 group-hover:text-[#A42A28] transition-colors">
+                          {event.title}
+                        </h2>
+                        <p class="font-sans text-xs text-[#6B6B6B] mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                          {event.start_time && (
+                            <span class="flex items-center gap-1">
+                              <Icon
+                                name="lucide:clock"
+                                size={12}
+                                is:inline
+                                aria-hidden="true"
+                              />{" "}
+                              {event.start_time}
+                              {event.end_time ? ` – ${event.end_time}` : ""}
+                            </span>
+                          )}
+                          <span class="flex items-center gap-1">
+                            <Icon
+                              name="lucide:map-pin"
+                              size={12}
+                              is:inline
+                              aria-hidden="true"
+                            />{" "}
+                            {event.venue || event.location}
+                          </span>
+                        </p>
+                      </div>
+                      <Icon
+                        name="lucide:chevron-right"
+                        size={18}
+                        is:inline
+                        aria-hidden="true"
+                        class="self-center flex-shrink-0 text-[#DDDDDD] group-hover:text-[#A42A28] transition-colors"
+                      />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+
+  <script
+    is:inline
+    type="application/json"
+    data-agenda-list-data
+    set:html={safeJsonScript(payload)}
+  ></script>
+</section>
+
+<script>
+  import "@/scripts/agenda-list";
+</script>
