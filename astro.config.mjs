@@ -2,6 +2,8 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import icon from "astro-icon";
 
+import astroRedirects from "./scripts/astro-redirects.mjs";
+
 export default defineConfig({
   site: "https://intikepri.com",
   output: "static",
@@ -16,6 +18,7 @@ export default defineConfig({
         lucide: ["*"],
       },
     }),
+    astroRedirects(),
   ],
   vite: {
     plugins: [tailwindcss()],

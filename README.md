@@ -54,10 +54,11 @@ Content is managed in a separate CMS (`api.intikepri.com`). At build time the CI
 | `gallery.json`                | Beranda, Galeri          |
 | `business.json`               | Beranda, Direktori       |
 | `document.json`, `video.json` | Pustaka                  |
+| `redirects.json`              | Build `_redirects`       |
 
 All files are read through `src/lib/content.ts`. A missing or empty file is treated as an empty list, so the site builds without CMS data (pages show their empty states). Static content (visi & misi, branches, committee, history) lives in `src/lib/data.ts`; contact details, including the optional WhatsApp number, live in `src/lib/site.ts`.
 
-CI uses `scripts/fetch-cms-data.sh` to page through every feed at 100 items per page. It validates the API total and a per-feed unique key, and fails the build instead of accepting a partial snapshot. Run it locally with:
+CI uses `scripts/fetch-cms-data.sh` to page through every feed at 100 items per page, fetches `/api/redirects` in a single request, and strips `internal_contact` from business items before writing `business.json`. It validates the API total and a per-feed unique key, and fails the build instead of accepting a partial snapshot. Run it locally with:
 
 ```bash
 sh scripts/fetch-cms-data.sh
@@ -71,7 +72,7 @@ It needs `curl` and `jq`; set `API_BASE` or `OUT_DIR` to override the defaults.
 bun run build
 ```
 
-Output in `dist/`.
+Output in `dist/`. The Astro build integration reads `src/data/redirects.json` and emits `dist/_redirects` with 301 lines for active `news` (`/berita/...`) and `agenda` redirects; when the file is missing or empty, `dist/_redirects` is written empty.
 
 ## Test
 
