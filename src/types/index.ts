@@ -87,6 +87,7 @@ export interface Business {
   name: string;
   category: string;
   description: string;
+  products_services?: string;
   owner?: string;
   location: string;
   address?: string;

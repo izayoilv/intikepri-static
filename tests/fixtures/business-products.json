@@ -1,0 +1,101 @@
+[
+  {
+    "name": "Bank Uji",
+    "category": "Perbankan",
+    "description": "Layanan perbankan untuk anggota komunitas.",
+    "products_services": "Tabungan dan kredit",
+    "internal_contact": "SECRET",
+    "owner": "Pengurus Uji",
+    "location": "Batam",
+    "address": "Jl. Uji No. 1, Batam",
+    "is_featured": true,
+    "sort_order": 1,
+    "since": "2010",
+    "banner": "https://s3.intikepri.com/assets/business/banner/bank-uji.jpg",
+    "image": "https://s3.intikepri.com/assets/business/image/bank-uji.jpg",
+    "photos": [
+      "https://s3.intikepri.com/assets/business/photos/bank-uji-1.jpg",
+      "https://s3.intikepri.com/assets/business/photos/bank-uji-2.jpg"
+    ],
+    "contacts": {
+      "phone": "+62 812-3456-789",
+      "whatsapp": "0812-3456-789",
+      "telegram": "@bankuji",
+      "email": "bank@example.com",
+      "website": "https://bank.example.com/",
+      "instagram": "@bankuji",
+      "facebook": "https://facebook.com/bankuji",
+      "tiktok": "@bankuji",
+      "x": "@bankuji",
+      "threads": "@bankuji",
+      "shopee": "javascript:alert(1)",
+      "line": "@bankuji",
+      "googlemaps": "https://www.google.com/maps/search/?api=1&query=Bank+Uji"
+    }
+  },
+  {
+    "name": "Kuliner Uji",
+    "category": "Kuliner",
+    "description": "Makanan khas Kepulauan Riau.",
+    "products_services": "Laksa dan kopi",
+    "location": "Tanjungpinang",
+    "address": "Jl. Kuliner No. 2",
+    "sort_order": 2,
+    "image": "/images/Logo-INTI.png",
+    "contacts": {
+      "phone": "",
+      "email": "bukan-email",
+      "website": "javascript:alert(1)"
+    }
+  },
+  {
+    "name": "Jasa Uji",
+    "category": "Jasa",
+    "description": "Servis AC dan elektronik rumah.",
+    "products_services": "Servis dan pasang AC",
+    "location": "Batam",
+    "sort_order": 3
+  },
+  {
+    "name": "Retail Uji",
+    "category": "Retail",
+    "description": "Toko oleh-oleh khas daerah.",
+    "products_services": "Keripik dan souvenir",
+    "location": "Karimun",
+    "sort_order": 4,
+    "banner": "https://s3.intikepri.com/assets/business/banner/retail-uji.jpg"
+  },
+  {
+    "name": "Kesehatan Uji",
+    "category": "Kesehatan",
+    "description": "Klinik pratama untuk keluarga.",
+    "products_services": "Pemeriksaan umum",
+    "location": "Batam",
+    "sort_order": 5
+  },
+  {
+    "name": "Pendidikan Uji",
+    "category": "Pendidikan",
+    "description": "Bimbingan belajar siswa sekolah.",
+    "products_services": "Les matematika",
+    "location": "Tanjungpinang",
+    "sort_order": 6
+  },
+  {
+    "name": "Otomotif Uji",
+    "category": "Otomotif",
+    "description": "Bengkel mobil dan motor.",
+    "products_services": "Ganti oli",
+    "location": "Batam",
+    "sort_order": 7
+  },
+  {
+    "name": "Properti Uji",
+    "category": "Properti",
+    "description": "Agen properti dan sewa rumah.",
+    "products_services": "Jual beli rumah",
+    "location": "Batam",
+    "sort_order": 999,
+    "is_featured": false
+  }
+]
