@@ -51,9 +51,17 @@ export function trapDialogFocus(
     }
   };
 
+  const onFocusIn = (event: FocusEvent) => {
+    const target = event.target;
+    if (!(target instanceof Node) || container.contains(target)) return;
+    focusFirstFocusable(container);
+  };
+
   document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("focusin", onFocusIn);
   return () => {
     document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("focusin", onFocusIn);
     restoreFocus(previous);
   };
 }

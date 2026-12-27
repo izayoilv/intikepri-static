@@ -418,6 +418,12 @@ test.describe("pustaka page", () => {
         "src",
         ytThumb(first.youtube_id, "maxres"),
       );
+      if (videos.length > 1) {
+        const second = videos[1]!;
+        await expect(
+          page.locator('[data-pustaka-video-index="1"] img'),
+        ).toHaveAttribute("src", ytThumb(second.youtube_id, "hq"));
+      }
       await expect(page.locator("[data-pustaka-video-index]")).toHaveCount(
         videos.length,
       );
@@ -474,6 +480,8 @@ test.describe("pustaka page", () => {
         const cover = firstLink.locator("img");
         await expect(cover).toHaveAttribute("src", first.cover_url);
         await expect(cover).toHaveAttribute("alt", `Sampul ${first.title}`);
+        await expect(cover).toHaveAttribute("width", "112");
+        await expect(cover).toHaveAttribute("height", "149");
         if (first.cover_url.startsWith("https://s3.intikepri.com/assets/")) {
           const srcset = (await cover.getAttribute("srcset")) ?? "";
           for (const width of [320, 640, 960, 1280, 1920]) {
@@ -742,12 +750,32 @@ test.describe("pustaka page", () => {
     expect(parsedSrc.searchParams.get("autoplay")).toBe("1");
     expect(parsedSrc.searchParams.get("rel")).toBe("0");
 
+    expect(await iframe.getAttribute("tabindex")).toBeNull();
     expect(await page.evaluate(() => document.body.style.overflow)).toBe(
       "hidden",
     );
+    const close = dialog.getByRole("button", { name: "Tutup pemutar" });
     expect(
       await dialog.evaluate((node) => node.contains(document.activeElement)),
     ).toBe(true);
+    await expect(close).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(iframe).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(
+      await dialog.evaluate((node) => node.contains(document.activeElement)),
+    ).toBe(true);
+    await expect(close).toBeFocused();
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(iframe).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    expect(
+      await dialog.evaluate((node) => node.contains(document.activeElement)),
+    ).toBe(true);
+    await expect(close).toBeFocused();
+
     for (let index = 0; index < 5; index += 1) {
       await page.keyboard.press("Tab");
       expect(
@@ -755,7 +783,17 @@ test.describe("pustaka page", () => {
       ).toBe(true);
     }
 
-    const close = dialog.getByRole("button", { name: "Tutup pemutar" });
+    await page.evaluate(() => {
+      const outside = document.querySelector<HTMLElement>(
+        '[data-pustaka-tab="video"]',
+      );
+      outside?.focus();
+    });
+    await expect(close).toBeFocused();
+    expect(
+      await dialog.evaluate((node) => node.contains(document.activeElement)),
+    ).toBe(true);
+
     await close.click();
     await expect(dialog).toBeHidden();
     await expect(page.locator("[data-pustaka-modal] iframe")).toHaveCount(0);
@@ -806,7 +844,7 @@ test.describe("pustaka page", () => {
     expect(errors).toEqual([]);
   });
 
-  test("video thumbnails fall back from maxres to hq without looping", async ({
+  test("featured video thumbnail falls back from maxres to hq without looping", async ({
     page,
   }) => {
     test.skip(videos.length === 0, "No video data available");
@@ -814,22 +852,37 @@ test.describe("pustaka page", () => {
     const errors = collectPageErrors(page);
     await page.goto("/pustaka/");
 
-    const thumbs = page.locator("[data-pustaka-thumb]");
-    await expect(thumbs).toHaveCount(videos.length);
-    for (let index = 0; index < videos.length; index += 1) {
+    const featuredThumb = page.locator('[data-pustaka-video-index="0"] img');
+    await expect(featuredThumb).toHaveAttribute(
+      "src",
+      ytThumb(videos[0]!.youtube_id, "maxres"),
+    );
+    await featuredThumb.dispatchEvent("error");
+    await expect(featuredThumb).toHaveAttribute(
+      "src",
+      ytThumb(videos[0]!.youtube_id, "hq"),
+    );
+    await featuredThumb.dispatchEvent("error");
+    await expect(featuredThumb).toHaveAttribute(
+      "src",
+      ytThumb(videos[0]!.youtube_id, "hq"),
+    );
+
+    const gridThumbs = page.locator(
+      '[data-pustaka-video-index]:not([data-pustaka-video-index="0"]) img',
+    );
+    await expect(gridThumbs).toHaveCount(Math.max(0, videos.length - 1));
+    for (let index = 1; index < videos.length; index += 1) {
       const video = videos[index]!;
-      const thumb = thumbs.nth(index);
-      await expect(thumb).toHaveAttribute(
-        "src",
-        ytThumb(video.youtube_id, "maxres"),
+      const gridThumb = page.locator(
+        `[data-pustaka-video-index="${index}"] img`,
       );
-      await thumb.dispatchEvent("error");
-      await expect(thumb).toHaveAttribute(
+      await expect(gridThumb).toHaveAttribute(
         "src",
         ytThumb(video.youtube_id, "hq"),
       );
-      await thumb.dispatchEvent("error");
-      await expect(thumb).toHaveAttribute(
+      await gridThumb.dispatchEvent("error");
+      await expect(gridThumb).toHaveAttribute(
         "src",
         ytThumb(video.youtube_id, "hq"),
       );

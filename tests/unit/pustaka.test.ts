@@ -82,6 +82,17 @@ describe("YouTube helpers", () => {
       fallbackYoutubeThumbnail("https://example.com/cover.jpg", "W9SAMBMg2kg"),
     ).toBeNull();
   });
+
+  it("falls back once when the video ID contains maxres", () => {
+    const youtubeId = "maxres12345";
+    const maxres = youtubeThumbUrl(youtubeId, "maxres");
+    const hq = youtubeThumbUrl(youtubeId, "hq");
+    if (!maxres || !hq) throw new Error("failed to build thumbnail URLs");
+
+    expect(fallbackYoutubeThumbnail(maxres, youtubeId)).toBe(hq);
+    expect(fallbackYoutubeThumbnail(hq, youtubeId)).toBeNull();
+    expect(fallbackYoutubeThumbnail(hq, youtubeId)).toBeNull();
+  });
 });
 
 describe("document helpers", () => {
@@ -189,6 +200,43 @@ describe("document helpers", () => {
     expect(parsePustakaDocuments(null)).toBeNull();
     expect(parsePustakaDocuments({ items: [] })).toBeNull();
     expect(parsePustakaDocuments([])).toEqual([]);
+  });
+
+  it("drops all records when only unsafe documents or invalid videos exist", () => {
+    expect(
+      parsePustakaDocuments([
+        {
+          title: "Javascript",
+          date: "2026-12-28",
+          file_url: "javascript:alert(1)",
+        },
+        {
+          title: "Data",
+          date: "2026-12-28",
+          file_url: "data:text/html,x",
+        },
+        {
+          title: "Protocol relative",
+          date: "2026-12-28",
+          file_url: "//evil.example/doc.pdf",
+        },
+        {
+          title: "Backslash",
+          date: "2026-12-28",
+          file_url: "/\\evil.example/doc.pdf",
+        },
+      ]),
+    ).toEqual([]);
+    expect(
+      parsePustakaVideos([
+        { title: "Short", youtube_id: "abc", date: "2026-12-28" },
+        {
+          title: "Injection",
+          youtube_id: "abc123/../evil",
+          date: "2026-12-28",
+        },
+      ]),
+    ).toEqual([]);
   });
 
   it("parses videos and excludes invalid YouTube IDs", () => {

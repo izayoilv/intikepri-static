@@ -172,7 +172,7 @@ const payload = { videos, documents };
           {gridVideos.length > 0 && (
             <div class="grid grid-cols-1 gap-x-5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-y-6">
               {gridVideos.map((video, index) => {
-                const thumb = youtubeThumbUrl(video.youtube_id, "maxres") ?? "";
+                const thumb = youtubeThumbUrl(video.youtube_id, "hq") ?? "";
                 const position = index + 1;
                 return (
                   <button

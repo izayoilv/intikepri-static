@@ -25,8 +25,10 @@ export function fallbackYoutubeThumbnail(
   currentUrl: string,
   youtubeId: string,
 ): string | null {
-  if (!currentUrl.includes("maxres")) return null;
-  return youtubeThumbUrl(youtubeId, "hq");
+  const maxres = youtubeThumbUrl(youtubeId, "maxres");
+  const hq = youtubeThumbUrl(youtubeId, "hq");
+  if (!maxres || !hq) return null;
+  return currentUrl === maxres ? hq : null;
 }
 
 export function youtubeEmbedUrl(youtubeId: string): string | null {

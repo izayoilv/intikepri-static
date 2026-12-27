@@ -94,24 +94,24 @@ function createEmptyState(
 function createThumbImage(
   video: VideoItem,
   className: string,
+  quality: "maxres" | "hq",
 ): HTMLImageElement {
   const image = document.createElement("img");
-  image.src =
-    youtubeThumbUrl(video.youtube_id, "maxres") ??
-    youtubeThumbUrl(video.youtube_id, "hq") ??
-    "";
+  image.src = youtubeThumbUrl(video.youtube_id, quality) ?? "";
   image.alt = video.title;
   image.loading = "lazy";
   image.decoding = "async";
   image.className = className;
   image.dataset.pustakaThumb = "";
   image.dataset.pustakaVideoId = video.youtube_id;
-  image.addEventListener("error", () => {
-    const current = image.getAttribute("src") ?? image.src;
-    const fallback = fallbackYoutubeThumbnail(current, video.youtube_id);
-    if (!fallback) return;
-    image.src = fallback;
-  });
+  if (quality === "maxres") {
+    image.addEventListener("error", () => {
+      const current = image.getAttribute("src") ?? image.src;
+      const fallback = fallbackYoutubeThumbnail(current, video.youtube_id);
+      if (!fallback) return;
+      image.src = fallback;
+    });
+  }
   return image;
 }
 
@@ -145,6 +145,7 @@ function createFeaturedVideo(
     createThumbImage(
       video,
       "absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500",
+      "maxres",
     ),
     el(
       "div",
@@ -210,6 +211,7 @@ function createGridVideo(video: VideoItem, index: number): HTMLButtonElement {
     createThumbImage(
       video,
       "absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500",
+      "hq",
     ),
   );
 
@@ -259,6 +261,8 @@ function createDocumentCard(documentItem: DocumentItem): HTMLAnchorElement {
     const cover = document.createElement("img");
     cover.src = documentItem.cover_url;
     cover.alt = `Sampul ${documentItem.title}`;
+    cover.setAttribute("width", "112");
+    cover.setAttribute("height", "149");
     cover.loading = "lazy";
     cover.decoding = "async";
     cover.className = "absolute inset-0 h-full w-full object-cover";
@@ -448,7 +452,6 @@ function setupPustaka(section: HTMLElement, payload: PustakaPayload): boolean {
       "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
     );
     iframe.allowFullscreen = true;
-    iframe.tabIndex = -1;
     iframe.className = "w-full h-full";
     modalVideo.replaceChildren(iframe);
     modal.hidden = false;
