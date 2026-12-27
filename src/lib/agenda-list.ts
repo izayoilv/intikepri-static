@@ -137,8 +137,8 @@ function nullableString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-export function parseAgendaEvents(value: unknown): AgendaEvent[] {
-  if (!Array.isArray(value)) return [];
+export function parseAgendaEvents(value: unknown): AgendaEvent[] | null {
+  if (!Array.isArray(value)) return null;
   const events: AgendaEvent[] = [];
   for (const raw of value) {
     const record = asRecord(raw);

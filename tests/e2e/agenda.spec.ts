@@ -140,6 +140,32 @@ function descriptionFor(item: AgendaItem): string {
   return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
 }
 
+function findExpiringCategoryScenario(items: AgendaItem[]): {
+  category: string;
+  before: number;
+  after: number;
+} | null {
+  const categories = eventCategories(items);
+  for (const category of categories) {
+    const categoryEvents = items.filter((item) => item.category === category);
+    if (categoryEvents.length === 0) continue;
+    const lastEnd = Math.max(...categoryEvents.map(agendaEndMs));
+    const before = lastEnd - 30_000;
+    const after = lastEnd + 30_000;
+    const remaining = categories.filter(
+      (other) =>
+        other !== category &&
+        items.some(
+          (item) => item.category === other && agendaEndMs(item) >= after,
+        ),
+    );
+    if (remaining.length >= 2) {
+      return { category, before, after };
+    }
+  }
+  return null;
+}
+
 function absoluteImage(raw: string | undefined): string {
   if (!raw) return `${SITE_URL}/images/og-image.jpg`;
   if (/^https?:\/\//i.test(raw)) return raw;
@@ -485,6 +511,67 @@ test.describe("agenda pages", () => {
         );
       }
     }
+  });
+
+  test("clicking a timeline card navigates to the agenda detail page", async ({
+    page,
+  }) => {
+    test.skip(agendaData.length === 0, "No agenda data available");
+    await page.goto("/agenda/");
+    const visible = visibleAgenda(agendaData, Date.now());
+    test.skip(visible.length === 0, "No visible upcoming agenda");
+    const target = visible[0]!;
+
+    const card = page
+      .locator(`[data-agenda-timeline] a[href="/agenda/${target.slug}/"]`)
+      .first();
+    await expect(card).toBeVisible();
+    await card.click();
+
+    await expect(page).toHaveURL(
+      (url) => url.pathname === `/agenda/${target.slug}/`,
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: target.title }),
+    ).toBeVisible();
+  });
+
+  test("category filter resets when the selected category expires while others remain", async ({
+    page,
+  }) => {
+    const scenario = findExpiringCategoryScenario(agendaData);
+    test.skip(!scenario, "No category expiry scenario in agenda data");
+    const { category, before, after } = scenario!;
+    await page.clock.install({ time: new Date(before) });
+    await page.goto("/agenda/");
+
+    const categorySelect = page.getByRole("combobox", {
+      name: "Filter kategori",
+    });
+    const count = page.locator('main p[aria-live="polite"]');
+    await expect(categorySelect).toBeVisible();
+    await categorySelect.selectOption(category);
+    await expect(categorySelect).toHaveValue(category);
+
+    const expectedBefore = visibleAgenda(agendaData, before)
+      .filter((item) => item.category === category)
+      .map((item) => `/agenda/${item.slug}/`);
+    expect(expectedBefore.length).toBeGreaterThan(0);
+    expect(await timelineHrefs(page)).toEqual(expectedBefore);
+    await expect(count).toHaveText(`${expectedBefore.length} agenda ditemukan`);
+
+    await page.clock.fastForward(60_000);
+
+    await expect(categorySelect).toBeVisible();
+    await expect(categorySelect).toHaveValue("Semua");
+    const visibleAfter = visibleAgenda(agendaData, after);
+    const expectedAfter = visibleAfter.map((item) => `/agenda/${item.slug}/`);
+    expect(expectedAfter.length).toBeGreaterThan(0);
+    expect(
+      visibleAfter.some((item) => item.category && item.category !== category),
+    ).toBe(true);
+    expect(await timelineHrefs(page)).toEqual(expectedAfter);
+    await expect(count).toHaveText(`${expectedAfter.length} agenda ditemukan`);
   });
 
   test("list statuses update every minute", async ({ page }) => {

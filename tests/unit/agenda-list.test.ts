@@ -340,7 +340,7 @@ describe("agenda list helpers", () => {
       "invalid",
     ]);
     expect(parsed).toHaveLength(1);
-    expect(parsed[0]).toEqual({
+    expect(parsed?.[0]).toEqual({
       slug: "a",
       title: "Agenda A",
       description: "Deskripsi",
@@ -354,6 +354,16 @@ describe("agenda list helpers", () => {
       category: "Sosial",
       image: "/images/a.jpg",
     });
+  });
+
+  it("returns null for malformed payload shapes", () => {
+    expect(parseAgendaEvents(null)).toBeNull();
+    expect(parseAgendaEvents(undefined)).toBeNull();
+    expect(parseAgendaEvents("not-an-array")).toBeNull();
+    expect(parseAgendaEvents(42)).toBeNull();
+    expect(parseAgendaEvents({ items: [] })).toBeNull();
+    expect(parseAgendaEvents([])).toEqual([]);
+    expect(parseAgendaEvents([{ slug: "" }, "invalid"])).toEqual([]);
   });
 });
 

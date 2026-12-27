@@ -30,9 +30,10 @@ function parsePayload(
     return null;
   }
   if (!parsed) return null;
-  const event = parseAgendaEvents([parsed.event])[0] ?? null;
+  const event = parseAgendaEvents([parsed.event])?.[0] ?? null;
   if (!event) return null;
   const all = parseAgendaEvents(parsed.all);
+  if (!all) return null;
   return { event, all };
 }
 
@@ -83,15 +84,13 @@ function setupAgendaDetail(
   );
 
   let now = new Date();
+  let lastStatusLabel: string | null =
+    badges?.querySelector<HTMLElement>("[data-agenda-status]")?.textContent ??
+    null;
   let lastRelatedKey: string | null = null;
 
   const renderStatus = () => {
     if (!badges) return;
-    for (const existing of Array.from(
-      badges.querySelectorAll<HTMLElement>("[data-agenda-status]"),
-    )) {
-      existing.remove();
-    }
     const status = agendaStatus(event, now);
     let label: string | null = null;
     let className = "";
@@ -101,6 +100,13 @@ function setupAgendaDetail(
     } else if (status === "ongoing") {
       label = "Sedang berlangsung";
       className = ONGOING_BADGE_CLASS;
+    }
+    if (label === lastStatusLabel) return;
+    lastStatusLabel = label;
+    for (const existing of Array.from(
+      badges.querySelectorAll<HTMLElement>("[data-agenda-status]"),
+    )) {
+      existing.remove();
     }
     if (!label) return;
     const badge = document.createElement("span");

@@ -249,7 +249,10 @@ function setupAgendaList(section: HTMLElement, items: AgendaEvent[]): boolean {
 
   const render = () => {
     let computed = computeAgendaList(items, state, now);
-    if (computed.categories.length <= 2 && state.category !== AGENDA_ALL) {
+    if (
+      state.category !== AGENDA_ALL &&
+      !computed.categories.includes(state.category)
+    ) {
       state.category = AGENDA_ALL;
       computed = computeAgendaList(items, state, now);
     }
