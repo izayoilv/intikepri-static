@@ -1,0 +1,77 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import BeritaDetail from "@/components/BeritaDetail.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import { getNews, toNewsSummary } from "@/lib/content";
+import { newsArticleLd, newsDescription, toISODate } from "@/lib/news-detail";
+import { newsToLedeHtml } from "@/lib/news-html";
+import { newsDetailPaths } from "@/lib/news-routes";
+import { buildPageMeta } from "@/lib/seo";
+
+const DEFAULT_DESCRIPTION =
+  "Perhimpunan Indonesia Tionghoa (INTI) Provinsi Kepulauan Riau - Tulus memberi, ikhlas mengabdi.";
+
+export function getStaticPaths() {
+  return newsDetailPaths(getNews().map((news) => news.slug)).map(
+    ({ slug }) => ({ params: { slug } }),
+  );
+}
+
+const slug = Astro.params.slug ?? "";
+const items = getNews();
+const news = items.find((item) => item.slug === slug) ?? null;
+const relatedNews = items
+  .filter((item) => item.slug !== slug)
+  .slice(0, 3)
+  .map((item) => toNewsSummary(item));
+const contentHtml = news ? newsToLedeHtml(news.content) : null;
+
+const meta = news
+  ? buildPageMeta({
+      title: news.title,
+      description: newsDescription(news.content),
+      path: `/berita/${news.slug}/`,
+      image: news.image || null,
+      type: "article",
+      publishedTime: toISODate(news.date),
+    })
+  : buildPageMeta({
+      title: "Berita tidak ditemukan",
+      description: DEFAULT_DESCRIPTION,
+      path: `/berita/${slug}/`,
+      noindex: true,
+    });
+---
+
+{news ? (
+  <BaseLayout meta={meta} jsonLd={newsArticleLd(news)}>
+    <main>
+      <div class="pt-16">
+        <Breadcrumb
+          width="max-w-4xl"
+          items={[{ label: "Berita", to: "/berita/" }, { label: news.title }]}
+        />
+        <BeritaDetail
+          news={news}
+          relatedNews={relatedNews}
+          contentHtml={contentHtml}
+        />
+      </div>
+    </main>
+  </BaseLayout>
+) : (
+  <BaseLayout meta={meta} noindex canonical={false} useDefaultSocialMetadata>
+    <main>
+      <div class="pt-16">
+        <Breadcrumb
+          width="max-w-4xl"
+          items={[
+            { label: "Berita", to: "/berita/" },
+            { label: "Tidak ditemukan" },
+          ]}
+        />
+        <BeritaDetail news={null} relatedNews={[]} contentHtml={null} />
+      </div>
+    </main>
+  </BaseLayout>
+)}

@@ -1,0 +1,30 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import BeritaList from "@/components/BeritaList.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import { getNews, toNewsSummary } from "@/lib/content";
+import { locations, organizations } from "@/lib/data";
+import { buildPageMeta } from "@/lib/seo";
+
+const meta = buildPageMeta({
+  title: "Berita & Kegiatan",
+  description:
+    "Berita terbaru seputar kegiatan INTI Kepulauan Riau: bakti sosial, pertemuan, dan program kemasyarakatan.",
+  path: "/berita/",
+});
+
+const items = getNews().map((news) => toNewsSummary(news));
+---
+
+<BaseLayout meta={meta}>
+  <main>
+    <div class="pt-16">
+      <Breadcrumb items={[{ label: "Berita" }]} />
+      <BeritaList
+        items={items}
+        locations={locations}
+        organizations={organizations}
+      />
+    </div>
+  </main>
+</BaseLayout>
