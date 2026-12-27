@@ -1,0 +1,49 @@
+const FOCUSABLE =
+  'a[href], button:not([disabled]), iframe, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+export function focusFirstFocusable(container: HTMLElement): void {
+  container.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+}
+
+export function restoreFocus(element: HTMLElement | null | undefined): void {
+  element?.focus?.();
+}
+
+export function trapDialogFocus(
+  container: HTMLElement,
+  open: boolean,
+): () => void {
+  if (!open || typeof document === "undefined") return () => {};
+
+  const previous =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  focusFirstFocusable(container);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Tab") return;
+    const nodes = Array.from(
+      container.querySelectorAll<HTMLElement>(FOCUSABLE),
+    );
+    if (nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (!container.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  document.addEventListener("keydown", onKeyDown);
+  return () => {
+    document.removeEventListener("keydown", onKeyDown);
+    restoreFocus(previous);
+  };
+}

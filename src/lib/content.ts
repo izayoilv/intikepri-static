@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 import { agendaEndMs, sortAgenda } from "@/lib/agenda";
 import { newsToText } from "@/lib/news-text";

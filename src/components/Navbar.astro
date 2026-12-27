@@ -1,0 +1,167 @@
+---
+import { Icon } from "astro-icon/components";
+
+const LINKS = [
+  { to: "/", label: "Beranda" },
+  { to: "/tentang-kami/", label: "Tentang Kami" },
+  { to: "/berita/", label: "Berita" },
+  { to: "/agenda/", label: "Agenda" },
+  { to: "/galeri/", label: "Galeri" },
+  { to: "/direktori/", label: "Direktori" },
+  { to: "/pustaka/", label: "Pustaka" },
+] as const;
+
+function normalize(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
+const pathname = normalize(Astro.url.pathname || "/");
+const isHome = pathname === "/";
+const solid = !isHome;
+
+const isActive = (to: string) =>
+  to === "/"
+    ? pathname === "/"
+    : pathname === normalize(to) || pathname.startsWith(`${normalize(to)}/`);
+
+const navClass = `fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${solid ? "bg-white/95 backdrop-blur-md shadow-sm" : "bg-transparent"}`;
+const logoBoxClass = `w-10 h-10 flex-shrink-0 flex items-center justify-center transition-colors ${solid ? "bg-[#A42A28]" : "bg-white/20 backdrop-blur-sm"}`;
+const logoTitleClass = `block font-serif font-bold text-sm tracking-wider whitespace-nowrap transition-colors ${solid ? "text-[#1A1A1A]" : "text-white"}`;
+const logoSubtitleClass = `hidden sm:block text-[9px] -mt-0.5 font-sans whitespace-nowrap transition-colors ${solid ? "text-[#6B6B6B]" : "text-white/70"}`;
+const toggleClass = `lg:hidden -mr-2 w-11 h-11 flex items-center justify-center ${solid ? "text-[#333333]" : "text-white"}`;
+
+function linkClass(active: boolean): string {
+  const state = active
+    ? solid
+      ? "text-[#A42A28] font-medium"
+      : "text-white font-medium"
+    : solid
+      ? "text-[#555555] hover:text-[#A42A28]"
+      : "text-white/80 hover:text-white";
+  return `relative px-3 xl:px-4 py-2 font-sans text-sm tracking-wide whitespace-nowrap transition-all ${state}`;
+}
+
+function indicatorClass(): string {
+  return `absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 ${solid ? "bg-[#A42A28]" : "bg-white"}`;
+}
+
+function mobileLinkClass(active: boolean): string {
+  return `block font-sans text-base py-3 px-4 ${active ? "text-[#A42A28] font-medium bg-[#A42A28]/5" : "text-[#555555]"}`;
+}
+---
+
+<header>
+  <nav aria-label="Navigasi utama" data-navbar class={navClass}>
+    <div class="max-w-7xl mx-auto px-4 md:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="/" class="flex items-center gap-3 group min-w-0">
+          <div data-nav-logo-box class={logoBoxClass}>
+            <img
+              src="/images/Logo-INTI.png"
+              alt=""
+              width="40"
+              height="40"
+              decoding="async"
+              class="object-contain"
+            />
+          </div>
+          <div class="min-w-0">
+            <span data-nav-logo-title class={logoTitleClass}>
+              INTI KEPRI
+            </span>
+            <span data-nav-logo-subtitle class={logoSubtitleClass}>
+              PERHIMPUNAN INDONESIA TIONGHOA
+            </span>
+          </div>
+        </a>
+
+        <div class="hidden lg:flex items-center gap-1">
+          {LINKS.map((link) => {
+            const active = isActive(link.to);
+            return (
+              <a
+                href={link.to}
+                aria-current={active ? "page" : undefined}
+                data-nav-link
+                class={linkClass(active)}
+              >
+                {link.label}
+                <span
+                  data-nav-indicator
+                  hidden={!active}
+                  class={indicatorClass()}
+                />
+              </a>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          data-nav-toggle
+          aria-label="Buka menu"
+          aria-expanded="false"
+          aria-controls="menu-mobile"
+          class={toggleClass}
+        >
+          <Icon
+            name="lucide:menu"
+            size={24}
+            is:inline
+            aria-hidden="true"
+            data-nav-icon="menu"
+          />
+          <Icon
+            name="lucide:x"
+            size={24}
+            is:inline
+            aria-hidden="true"
+            style="display: none"
+            data-nav-icon="close"
+          />
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="menu-mobile"
+      data-nav-menu
+      hidden
+      class="lg:hidden bg-white border-t border-[#E5E5E5] shadow-lg max-h-[calc(100svh-4rem)] overflow-y-auto"
+    >
+      <div class="px-4 py-4 space-y-1">
+        {LINKS.map((link) => {
+          const active = isActive(link.to);
+          return (
+            <a
+              href={link.to}
+              aria-current={active ? "page" : undefined}
+              data-nav-mobile-link
+              class={mobileLinkClass(active)}
+            >
+              {link.label}
+            </a>
+          );
+        })}
+        <a
+          href="/bergabung/"
+          class="mt-2 flex items-center justify-center bg-[#A42A28] text-white font-sans text-sm font-medium py-3 px-4"
+        >
+          Cara Bergabung
+        </a>
+      </div>
+    </div>
+  </nav>
+  <button
+    type="button"
+    tabindex="-1"
+    aria-hidden="true"
+    data-nav-overlay
+    hidden
+    class="lg:hidden fixed inset-0 top-16 z-30 bg-black/40"
+  ></button>
+</header>
+
+<script>
+  import "@/scripts/navbar";
+</script>

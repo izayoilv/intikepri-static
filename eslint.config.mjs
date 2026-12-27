@@ -1,15 +1,16 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
 import eslintConfigPrettier from "eslint-config-prettier/flat";
-import sortImports from "eslint-plugin-simple-import-sort";
+import astro from "eslint-plugin-astro";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
+import tseslint from "typescript-eslint";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
+export default defineConfig([
+  ...tseslint.configs.recommended,
+  ...astro.configs.recommended,
   {
+    files: ["**/*.{js,mjs,ts}"],
     plugins: {
-      "simple-import-sort": sortImports,
+      "simple-import-sort": simpleImportSort,
     },
     rules: {
       "simple-import-sort/imports": "error",
@@ -17,7 +18,18 @@ const eslintConfig = defineConfig([
     },
   },
   eslintConfigPrettier,
-  globalIgnores([".next/**", "out/**", "build/**", "dist/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    ".astro/**",
+    "out/**",
+    "build/**",
+    "dist/**",
+    "node_modules/**",
+    "next-env.d.ts",
+    "next.config.ts",
+    "src/app/**",
+    "src/components/**/*.tsx",
+    "src/lib/use-*.ts",
+    "src/data/**",
+  ]),
 ]);
-
-export default eslintConfig;

@@ -1,0 +1,88 @@
+---
+import { Icon } from "astro-icon/components";
+
+import JsonLd from "@/components/JsonLd.astro";
+import { SITE_URL } from "@/lib/site";
+
+interface Item {
+  label: string;
+  to?: string;
+}
+
+interface Props {
+  items: Item[];
+  width?: string;
+  tone?: "light" | "dark";
+}
+
+const { items, width = "max-w-7xl", tone = "light" } = Astro.props;
+
+function withTrailingSlash(path: string): string {
+  return path.endsWith("/") ? path : `${path}/`;
+}
+
+const breadcrumbLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Beranda",
+      item: `${SITE_URL}/`,
+    },
+    ...items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 2,
+      name: item.label,
+      ...(item.to
+        ? {
+            item: `${SITE_URL}${withTrailingSlash(item.to)}`,
+          }
+        : {}),
+    })),
+  ],
+};
+
+const dark = tone === "dark";
+const linkClass = dark
+  ? "text-white/70 hover:text-white transition-colors"
+  : "text-[#6B6B6B] hover:text-[#A42A28] transition-colors";
+---
+
+<JsonLd data={breadcrumbLd} />
+<nav aria-label="Breadcrumb" class={`${width} mx-auto px-4 md:px-8 pt-5`}>
+  <ol class="flex items-center gap-1.5 font-sans text-xs min-w-0">
+    <li class="flex-shrink-0">
+      <a href="/" class={linkClass}>
+        Beranda
+      </a>
+    </li>
+    {items.map((item) => (
+      <li class="flex items-center gap-1.5 min-w-0">
+        <Icon
+          name="lucide:chevron-right"
+          size={12}
+          is:inline
+          aria-hidden="true"
+          class={`flex-shrink-0 ${dark ? "text-white/40" : "text-[#AAAAAA]"}`}
+        />
+        {item.to ? (
+          <a
+            href={withTrailingSlash(item.to)}
+            class={`${linkClass} whitespace-nowrap`}
+          >
+            {item.label}
+          </a>
+        ) : (
+          <span
+            aria-current="page"
+            class={`truncate ${dark ? "text-white" : "text-[#1A1A1A]"}`}
+          >
+            {item.label}
+          </span>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>

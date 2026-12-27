@@ -1,0 +1,42 @@
+---
+interface Props {
+  index?: string;
+  label: string;
+  title?: string;
+  tone?: "light" | "dark";
+  class?: string;
+  className?: string;
+}
+
+const {
+  index,
+  label,
+  title,
+  tone = "light",
+  class: astroClass,
+  className: legacyClassName = "",
+} = Astro.props;
+const className = astroClass ?? legacyClassName;
+const dark = tone === "dark";
+---
+
+<div class={className}>
+  <p
+    class={`flex items-center gap-3 mb-4 font-sans text-xs font-semibold tracking-[0.24em] uppercase ${dark ? "text-[#D9A56F]" : "text-[#8F6440]"}`}
+  >
+    {index && (
+      <span class="font-serif italic text-[15px] tracking-normal">{index}</span>
+    )}
+    <span
+      class={`w-7 h-px ${dark ? "bg-[#D9A56F]" : "bg-[#8F6440]"}`}
+      aria-hidden="true"
+    ></span>
+    {label}
+  </p>
+  <h2
+    class={`font-serif text-[2.1rem] leading-[1.06] sm:text-5xl lg:text-[3.4rem] font-bold tracking-[-0.015em] text-balance ${dark ? "text-white" : "text-[#1C1714]"}`}
+  >
+    {title}
+    <slot />
+  </h2>
+</div>
