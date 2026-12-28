@@ -34,12 +34,26 @@ describe("buildPageMeta", () => {
     const meta = buildPageMeta({
       title,
       description: "Deskripsi",
+      absoluteTitle: true,
       path: "/",
     });
 
     expect(meta.title).toBe(title);
     expect(meta.fullTitle).toBe(title);
     expect(meta.canonicalPath).toBe("/");
+  });
+
+  it("suffixes article titles that start with the site prefix", () => {
+    const title = "INTI Kepri | Perkuat Informasi Digital";
+    const meta = buildPageMeta({
+      title,
+      description: "Deskripsi",
+      path: "/berita/perkuat-informasi-digital/",
+      type: "article",
+    });
+
+    expect(meta.title).toBe(title);
+    expect(meta.fullTitle).toBe(`${title} | INTI Kepri`);
   });
 
   it("does not treat article titles containing INTI Kepri as absolute", () => {

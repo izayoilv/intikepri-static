@@ -12,6 +12,8 @@ export const DEFAULT_OG_IMAGE = {
 export interface PageMetaInput {
   title: string;
   description: string;
+  /** Use the title verbatim instead of appending "| INTI Kepri". */
+  absoluteTitle?: boolean;
   /** Site-relative canonical path with trailing slash, e.g. "/berita/". */
   path: string;
   image?: string | null;
@@ -54,15 +56,14 @@ function resolveImageUrl(image: string): string {
 export function buildPageMeta({
   title,
   description,
+  absoluteTitle = false,
   path,
   image,
   type = "website",
   publishedTime,
   noindex = false,
 }: PageMetaInput): PageMeta {
-  const fullTitle = title.startsWith(`${SITE_NAME} | `)
-    ? title
-    : `${title} | ${SITE_NAME}`;
+  const fullTitle = absoluteTitle ? title : `${title} | ${SITE_NAME}`;
   const customImage = typeof image === "string" ? image.trim() : "";
   const canonicalPath = normalizeCanonicalPath(path);
 

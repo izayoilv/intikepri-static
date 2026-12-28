@@ -6,7 +6,9 @@ RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 COPY --link . .
 RUN mkdir -p src/data \
-    && touch src/data/{news,gallery,business,agenda,document,video,redirects}.json \
+    && for file in news gallery business agenda document video redirects; do \
+         touch "src/data/$file.json"; \
+       done \
     && bun run build
 
 FROM alpine:3.24 AS compress

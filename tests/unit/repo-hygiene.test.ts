@@ -17,7 +17,7 @@ function sourceFiles(dir: string): string[] {
     const child = path.join(full, entry);
     if (statSync(child).isDirectory()) {
       files.push(...sourceFiles(path.relative(ROOT, child)));
-    } else if (/\.(?:astro|css|ts|mjs|js|json)$/.test(entry)) {
+    } else if (/\.(?:astro|css|tsx|ts|mjs|js|json)$/.test(entry)) {
       files.push(child);
     }
   }
