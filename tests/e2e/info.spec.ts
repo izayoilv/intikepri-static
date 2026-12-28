@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-const DATA_DIR = path.resolve(__dirname, "../../src/data");
+const DATA_DIR = path.resolve(import.meta.dirname, "../../src/data");
 const NEWS_PAGE_SIZE = 6;
 const SITE_URL = "https://intikepri.com";
 const OG_IMAGE_ALT =
@@ -42,7 +42,7 @@ function readJsonArray(name: string): unknown[] {
 
 function readWhatsappNumber(): string {
   const source = readFileSync(
-    path.resolve(__dirname, "../../src/lib/site.ts"),
+    path.resolve(import.meta.dirname, "../../src/lib/site.ts"),
     "utf8",
   );
   return /whatsapp:\s*"([^"]*)"/.exec(source)?.[1] ?? "";

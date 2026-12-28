@@ -12,9 +12,8 @@ when:
       - tests/**/*
       - package.json
       - bun.lock
-      - next.config.ts
+      - astro.config.mjs
       - tsconfig.json
-      - postcss.config.mjs
       - config.toml
       - Dockerfile
       - .dockerignore
@@ -46,7 +45,7 @@ steps:
       - apk add --no-cache curl jq
       - sh scripts/fetch-cms-data.sh
       - |
-        for f in news gallery business agenda document video; do
+        for f in news gallery business agenda document video redirects; do
           if [ ! -s "src/data/$f.json" ]; then
             echo "ERROR: src/data/$f.json missing or empty after fetch"
             exit 1

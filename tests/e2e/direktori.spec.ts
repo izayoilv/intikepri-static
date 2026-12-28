@@ -3,8 +3,8 @@ import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-const DATA_DIR = path.resolve(__dirname, "../../src/data");
-const DIST_DIR = path.resolve(__dirname, "../../dist");
+const DATA_DIR = path.resolve(import.meta.dirname, "../../src/data");
+const DIST_DIR = path.resolve(import.meta.dirname, "../../dist");
 const PAGE_SIZE = 6;
 const SITE_URL = "https://intikepri.com";
 const DESCRIPTION =

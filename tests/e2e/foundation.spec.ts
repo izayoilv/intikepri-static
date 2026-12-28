@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-const DIST = path.resolve(__dirname, "../../dist");
+const DIST = path.resolve(import.meta.dirname, "../../dist");
 
 test.describe("Astro foundation", () => {
   test("unknown path serves the custom 404 with site chrome and noindex", async ({

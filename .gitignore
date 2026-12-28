@@ -1,5 +1,4 @@
 node_modules/
-.next/
 dist/
 out/
 build/
@@ -11,7 +10,7 @@ coverage/
 .env*
 .vercel
 *.tsbuildinfo
-next-env.d.ts
+.wrangler/
 
 # Playwright
 /playwright-report/

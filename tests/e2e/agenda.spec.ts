@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
-const DATA_DIR = path.resolve(__dirname, "../../src/data");
+const DATA_DIR = path.resolve(import.meta.dirname, "../../src/data");
 const SITE_URL = "https://intikepri.com";
 const DEFAULT_DESCRIPTION =
   "Perhimpunan Indonesia Tionghoa (INTI) Provinsi Kepulauan Riau - Tulus memberi, ikhlas mengabdi.";

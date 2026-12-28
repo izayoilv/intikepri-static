@@ -7,13 +7,5 @@
     "types": ["bun"]
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": [
-    "dist",
-    "node_modules",
-    "next-env.d.ts",
-    "next.config.ts",
-    "src/app/**",
-    "src/components/**/*.tsx",
-    "src/lib/use-*.ts"
-  ]
+  "exclude": ["dist", "node_modules"]
 }

@@ -68,15 +68,18 @@ for route in / /tentang-kami/ /berita/ /agenda/ /galeri/ /direktori/ /pustaka/ /
   if ! grep -qi '<html' "$TMP_DIR/$slug.body"; then
     fail "$route did not return HTML"
   fi
+  if grep -q '/_next/' "$TMP_DIR/$slug.body"; then
+    fail "$route still references /_next/ assets"
+  fi
 done
 
-asset=$(grep -o '/_next/static/[^" ]*\.js' "$TMP_DIR/home.body" | head -1 || true)
+asset=$(grep -oE '/_astro/[^" ]+\.(js|css)' "$TMP_DIR/home.body" | head -1 || true)
 if [ -n "$asset" ]; then
   fetch "$asset" "$TMP_DIR/asset.body" "$TMP_DIR/asset.headers" 200
   assert_header "$TMP_DIR/asset.headers" "Cache-Control" "max-age=31536000"
   assert_header "$TMP_DIR/asset.headers" "Cache-Control" "immutable"
 else
-  fail "no /_next/static/*.js asset referenced from home"
+  fail "no /_astro/*.js or *.css asset referenced from home"
 fi
 
 fetch /images/og-image.jpg "$TMP_DIR/image.body" "$TMP_DIR/image.headers" 200
