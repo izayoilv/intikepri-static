@@ -6,8 +6,10 @@ import {
   businessRegistrationHref,
   computeBusinessList,
   CONTACT_PLATFORMS,
+  contactEntries,
   type ContactPlatformKey,
   createBusinessSearch,
+  firstContactValue,
   isFeaturedBusiness,
   parseBusinesses,
   sortBusinesses,
@@ -240,13 +242,16 @@ function createBusinessCard(business: Business, index: number): HTMLDivElement {
     meta.append(owner);
   }
 
-  const description = el(
-    "p",
-    "mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-2",
-    business.description,
-  );
-
-  body.append(titleRow, meta, description);
+  body.append(titleRow, meta);
+  if (business.description) {
+    body.append(
+      el(
+        "p",
+        "mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-2",
+        business.description,
+      ),
+    );
+  }
   if (business.products_services) {
     const products = el(
       "p",
@@ -263,7 +268,7 @@ function createBusinessCard(business: Business, index: number): HTMLDivElement {
     "div",
     "mt-auto pt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5",
   );
-  const website = safeHttpUrl(business.contacts?.website);
+  const website = safeHttpUrl(firstContactValue(business.contacts, "website"));
   if (website) {
     const link = el(
       "a",
@@ -384,13 +389,15 @@ function buildModalContent(
   hero.append(heroContent);
 
   const body = el("div", "p-6 md:p-8");
-  body.append(
-    el(
-      "p",
-      "font-sans text-sm text-[#444444] leading-relaxed whitespace-pre-line mb-5",
-      business.description,
-    ),
-  );
+  if (business.description) {
+    body.append(
+      el(
+        "p",
+        "font-sans text-sm text-[#444444] leading-relaxed whitespace-pre-line mb-5",
+        business.description,
+      ),
+    );
+  }
   if (business.products_services) {
     const products = el("div", "mb-5");
     products.setAttribute("data-direktori-products", "");
@@ -445,10 +452,12 @@ function buildModalContent(
   }
 
   const actions = el("div", "flex flex-wrap gap-2");
-  for (const platform of CONTACT_PLATFORMS) {
-    const value = business.contacts?.[platform.key];
-    if (!value) continue;
-    const href = platform.href(value);
+  for (const contact of contactEntries(business.contacts)) {
+    const platform = CONTACT_PLATFORMS.find(
+      (entry) => entry.key === contact.key,
+    );
+    if (!platform) continue;
+    const href = platform.href(contact.value);
     if (!href) continue;
     const isWebsite = platform.key === "website";
     const link = el(

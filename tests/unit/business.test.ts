@@ -12,8 +12,10 @@ import {
   businessRegistrationHref,
   computeBusinessList,
   CONTACT_PLATFORMS,
+  contactEntries,
   createBusinessSearch,
   filterBusinessList,
+  firstContactValue,
   isFeaturedBusiness,
   parseBusinesses,
   sanitizeBusiness,
@@ -99,6 +101,39 @@ describe("business sanitization", () => {
     expect(sanitizeBusiness(null)).toBeNull();
     expect(sanitizeBusiness("invalid")).toBeNull();
     expect(sanitizeBusiness({ name: "" })).toBeNull();
+  });
+
+  it("keeps legacy single contacts and accepts ordered contact arrays", () => {
+    const sanitized = sanitizeBusiness({
+      name: "Toko Multi",
+      category: "Retail",
+      description: "",
+      location: "Batam",
+      contacts: {
+        phone: "0811",
+        whatsapp: ["0812", "0813"],
+        email: ["a@b.c"],
+        website: [123, ""],
+      },
+    });
+    expect(sanitized).toEqual({
+      name: "Toko Multi",
+      category: "Retail",
+      description: "",
+      location: "Batam",
+      contacts: {
+        phone: "0811",
+        whatsapp: ["0812", "0813"],
+        email: "a@b.c",
+      },
+    });
+    expect(contactEntries(sanitized?.contacts)).toEqual([
+      { key: "phone", value: "0811" },
+      { key: "whatsapp", value: "0812" },
+      { key: "whatsapp", value: "0813" },
+      { key: "email", value: "a@b.c" },
+    ]);
+    expect(firstContactValue(sanitized?.contacts, "whatsapp")).toBe("0812");
   });
 
   it("parses arrays and rejects non-array payloads", () => {
@@ -419,6 +454,33 @@ describe("business JSON-LD", () => {
     expect(serialized).not.toContain("internal_contact");
     expect(serialized).not.toContain("SECRET");
     expect(serialized).not.toContain("/cdn-cgi/image/");
+  });
+
+  it("omits empty descriptions and uses the first phone and website values", () => {
+    const ld = businessItemListLd([
+      {
+        name: "Tanpa Deskripsi",
+        category: "Jasa",
+        description: "",
+        location: "Batam",
+        contacts: {
+          phone: ["0811", "0812"],
+          website: ["https://a.example/", "https://b.example/"],
+        },
+      },
+    ]);
+    expect(ld?.itemListElement[0]?.item).toEqual({
+      "@type": "LocalBusiness",
+      name: "Tanpa Deskripsi",
+      telephone: "0811",
+      url: "https://a.example/",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Batam",
+        addressRegion: "Kepulauan Riau",
+        addressCountry: "ID",
+      },
+    });
   });
 
   it("omits unsafe website URLs and missing optional fields", () => {
