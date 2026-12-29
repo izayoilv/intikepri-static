@@ -109,7 +109,7 @@ bun run test:e2e
 
 ### Production Workers Static Assets
 
-`wrangler.production.jsonc` deploys `dist/` as Worker `intikepri-static` with custom domains `intikepri.com` and `www.intikepri.com`, `workers_dev: false`, and `assets.run_worker_first: true`. `worker/index.ts` redirects `www.intikepri.com` (including trailing-dot hostnames) with HTTP `301` to `https://intikepri.com`, preserving path and query; all apex requests are served from static assets via the `ASSETS` binding with `auto-trailing-slash` HTML handling and the custom `404.html` page. Production observability is disabled on this Worker to avoid per-asset log volume.
+`wrangler.production.jsonc` deploys `dist/` as Worker `intikepri-static` with custom domains `intikepri.com` and `www.intikepri.com`, `workers_dev: false`, `cache.enabled: true`, and `assets.run_worker_first: true`. `worker/index.ts` redirects `www.intikepri.com` (including trailing-dot hostnames) with HTTP `301` to `https://intikepri.com`, preserving path and query; all apex requests are served from static assets via the `ASSETS` binding with `auto-trailing-slash` HTML handling and the custom `404.html` page. Production observability (Workers Logs, Traces, Issues with query-string redaction and sampling `1`) is enabled in Wrangler config so deploys preserve the dashboard settings.
 
 ```bash
 export CLOUDFLARE_ACCOUNT_ID=a93174668bb58e62c91f12d31620cdfe
