@@ -130,8 +130,8 @@ describe("repository hygiene", () => {
       "bun run lint",
       "bun run typecheck",
       "bun run build",
-      "bun run deploy:staging",
-      "bun run smoke:staging",
+      "bun run deploy:production",
+      "bun run smoke:production",
     ]) {
       expect(workflow, command).toContain(command);
     }

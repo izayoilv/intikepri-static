@@ -50,7 +50,7 @@ jobs:
       - name: Fetch CMS data
         run: |
           set -eu
-          base="${CMS_BASE_URL:-https://intikepri-cms-staging.izayoilv.workers.dev}"
+          base="${CMS_BASE_URL:-https://api.intikepri.com}"
           base="${base%/}"
           API_BASE="$base/api" sh scripts/fetch-cms-data.sh
           for f in news gallery business agenda document video redirects; do
@@ -59,16 +59,17 @@ jobs:
 
       - run: bun run build
 
-      - name: Deploy staging static Worker
+      - name: Deploy production static Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: bun run deploy:staging
+        run: bun run deploy:production
 
-      - name: Smoke test staging static Worker
+      - name: Smoke test production static Worker
         env:
-          BASE_URL: ${{ vars.STATIC_BASE_URL || 'https://intikepri-static-staging.izayoilv.workers.dev' }}
-        run: bun run smoke:staging
+          BASE_URL: ${{ vars.STATIC_BASE_URL || 'https://intikepri.com' }}
+          WWW_URL: ${{ vars.WWW_BASE_URL || 'https://www.intikepri.com' }}
+        run: bun run smoke:production
 
       - name: Notify CMS build callback
         if: always()
@@ -76,7 +77,7 @@ jobs:
           BUILD_CALLBACK_SECRET: ${{ secrets.BUILD_CALLBACK_SECRET }}
         run: |
           set -eu
-          base="${CMS_BASE_URL:-https://intikepri-cms-staging.izayoilv.workers.dev}"
+          base="${CMS_BASE_URL:-https://api.intikepri.com}"
           base="${base%/}"
           version="${CONTENT_VERSION:-}"
           case "$version" in

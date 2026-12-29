@@ -121,6 +121,22 @@ case "$location" in
   *) fail "/tentang-kami redirect Location was '$location'" ;;
 esac
 
+if [ -n "${WWW_URL:-}" ]; then
+  www_url=${WWW_URL%/}
+  www_headers="$TMP_DIR/www.headers"
+  www_path="/tentang-kami/?utm_source=smoke"
+  www_status=$(curl -sS --connect-timeout 10 --max-time 30 \
+    -D "$www_headers" -o /dev/null -w '%{http_code}' "$www_url$www_path")
+  if [ "$www_status" != "301" ]; then
+    fail "$www_url$www_path returned $www_status (expected 301)"
+  fi
+  www_location=$(header_value "$(cat "$www_headers")" "Location")
+  case "$www_location" in
+    "$BASE_URL$www_path") ;;
+    *) fail "$www_url redirect Location was '$www_location' (expected $BASE_URL$www_path)" ;;
+  esac
+fi
+
 if [ -f dist/_redirects ]; then
   redirect_pair=$(awk 'NF >= 3 && $1 ~ /^\// && $2 ~ /^\// && $3 == 301 { print $1 " " $2; exit }' dist/_redirects 2>/dev/null || true)
   if [ -n "$redirect_pair" ]; then

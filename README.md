@@ -14,8 +14,8 @@ Development: `http://localhost:4321`
 - **astro-icon** with Iconify Lucide and Simple Icons sets
 - **Fuse.js**, **Tiptap HTML**, and **DOMPurify** for build-time search and article rendering
 - **Bun** for package and script commands; Node for the fetch-script tests
-- **Workers Static Assets** for the staging deployment
-- **static-web-server** in the legacy container for production
+- **Workers Static Assets** for production (`intikepri-static`) and staging (`intikepri-static-staging`)
+- Small production Worker entrypoint (`worker/index.ts`) for `www` → apex 301 redirects before serving static assets
 
 ## Prerequisites
 
@@ -44,9 +44,11 @@ bun run format         # prettier --write .
 bun run format:check   # prettier --check .
 bun run test:unit      # unit tests (bun test tests/unit)
 bun run test:fetch     # CMS fetch-script tests
-bun run test:e2e       # Playwright tests (requires Chromium)
-bun run deploy:staging # deploy dist/ to the staging static Worker
-bun run smoke:staging  # verify the staging deployment
+bun run test:e2e         # Playwright tests (requires Chromium)
+bun run deploy:production # deploy dist/ to the production static Worker
+bun run smoke:production  # verify production static Worker + www redirect
+bun run deploy:staging    # deploy dist/ to the staging static Worker
+bun run smoke:staging     # verify the staging deployment
 ```
 
 ## Routes
@@ -105,9 +107,23 @@ bun run test:e2e
 
 ## Deploy
 
+### Production Workers Static Assets
+
+`wrangler.production.jsonc` deploys `dist/` as Worker `intikepri-static` with custom domains `intikepri.com` and `www.intikepri.com`, `workers_dev: false`, and `assets.run_worker_first: true`. `worker/index.ts` redirects `www.intikepri.com` (including trailing-dot hostnames) with HTTP `301` to `https://intikepri.com`, preserving path and query; all apex requests are served from static assets via the `ASSETS` binding with `auto-trailing-slash` HTML handling and the custom `404.html` page. Production observability is disabled on this Worker to avoid per-asset log volume.
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=a93174668bb58e62c91f12d31620cdfe
+API_BASE=https://api.intikepri.com/api sh scripts/fetch-cms-data.sh
+bun run build
+bun run deploy:production
+bun run smoke:production
+```
+
+`bun run smoke:production` verifies the production routes, headers/caching, `www → apex` 301 redirect, `/_astro/` immutable assets, sitemap/robots, custom 404, and a news detail page when data is present.
+
 ### Staging Workers Static Assets baseline
 
-`wrangler.jsonc` deploys `dist/` as the asset-only Worker `intikepri-static-staging` with `auto-trailing-slash` HTML handling and the custom `404.html` page (`404-page`). `public/_headers` is copied into `dist/` by the build and carries the security headers and cache policy matching `config.toml`; workers.dev responses also get `X-Robots-Tag: noindex`.
+`wrangler.jsonc` deploys `dist/` as the asset-only Worker `intikepri-static-staging` with `auto-trailing-slash` HTML handling and the custom `404.html` page (`404-page`). `public/_headers` is copied into `dist/` by the build and carries the security headers and cache policy matching `config.toml`; workers.dev responses also get `X-Robots-Tag: noindex`. Staging Workers are protected by Cloudflare Access; automated staging checks need an Access service token.
 
 ```bash
 export CLOUDFLARE_ACCOUNT_ID=a93174668bb58e62c91f12d31620cdfe
@@ -116,24 +132,23 @@ bun run deploy:staging
 bun run smoke:staging
 ```
 
-`scripts/verify-staging-static.sh` checks the main routes, security/cache headers, an immutable `/_astro/` asset, `images/og-image.jpg`, favicon, `robots.txt`, `sitemap.xml`, the custom 404 page, the trailing-slash redirect, and (when fetch data is present) a news detail page with JSON-LD and canonical. Override the target with `BASE_URL=...`.
+`scripts/verify-staging-static.sh` checks the main routes, security/cache headers, an immutable `/_astro/` asset, `images/og-image.jpg`, favicon, `robots.txt`, `sitemap.xml`, the custom 404 page, the trailing-slash redirect, the optional `www → apex` redirect when `WWW_URL` is set, and (when fetch data is present) a news detail page with JSON-LD and canonical. Override the target with `BASE_URL=...`.
 
-This is a **staging-only** baseline for the Astro static export. Production `intikepri.com` remains on the legacy Woodpecker/Flux pipeline until the production cutover.
+### Legacy container pipeline (retired)
 
-### Production legacy pipeline
-
-Woodpecker (`.woodpecker/build.yml`) builds the container image on every push to `main` (and on a Woodpecker cron, if configured) and pushes it to `registry.kudofools.dev`. Flux updates the image tag in `deploy/deployment.yaml`; the Kubernetes manifests for the app live in `deploy/`. Response headers and caching are configured in `config.toml` (static-web-server). The Dockerfile builds the Astro export with Bun on `oven/bun:1.5.0-alpine`, compresses `dist/` on `alpine:3.24`, and serves it from a distroless image with static-web-server. Woodpecker path filters include `astro.config.mjs`, and its fetch step validates every content feed plus `redirects.json`.
+The legacy Woodpecker/Flux/k3s static-web-server deployment files (`Dockerfile`, `config.toml`, `deploy/`, `.woodpecker/`) are retained in the repository for historical reference/rollback artifacts only. Production traffic is served by the Workers Static Assets Worker above.
 
 ## CMS rebuild workflow
 
-`.github/workflows/cms-rebuild.yml` runs on the `repository_dispatch` event `cms-content-updated` (and on manual `workflow_dispatch` with a required numeric `content_version` input). It installs with Bun using the frozen lockfile, runs `test:fetch`, `test:unit`, `lint`, and `typecheck`, fetches all CMS feeds (including redirects) from `${CMS_BASE_URL}/api`, validates every snapshot file, builds the Astro static export with `bun run build`, deploys the staging static Worker, runs the staging smoke checks, and sends the result to the CMS `POST /internal/build-callback` endpoint with run metadata on success or failure.
+`.github/workflows/cms-rebuild.yml` runs on the `repository_dispatch` event `cms-content-updated` (and on manual `workflow_dispatch` with a required numeric `content_version` input). It installs with Bun using the frozen lockfile, runs `test:fetch`, `test:unit`, `lint`, and `typecheck`, fetches all CMS feeds (including redirects) from `${CMS_BASE_URL}/api`, validates every snapshot file, builds the Astro static export with `bun run build`, deploys the production static Worker with `bun run deploy:production`, runs `bun run smoke:production`, and sends the result to the production CMS `POST /internal/build-callback` endpoint with run metadata on success or failure.
 
-Configure the repository for staging:
+Configure the repository for production:
 
-- Variable `CMS_BASE_URL=https://intikepri-cms-staging.izayoilv.workers.dev` (the workflow falls back to this staging URL when unset).
-- Variable `STATIC_BASE_URL=https://intikepri-static-staging.izayoilv.workers.dev` (used by the smoke checks).
+- Variable `CMS_BASE_URL=https://api.intikepri.com` (workflow falls back to this URL when unset).
+- Variable `STATIC_BASE_URL=https://intikepri.com` (used by the smoke checks).
+- Optional variable `WWW_BASE_URL=https://www.intikepri.com` (smoke redirect target).
 - Variable `CLOUDFLARE_ACCOUNT_ID=a93174668bb58e62c91f12d31620cdfe` (or set it as a secret).
-- Secret `CLOUDFLARE_API_TOKEN` with Workers Scripts edit permission for the staging account.
-- Secret `BUILD_CALLBACK_SECRET` matching the CMS Worker `BUILD_CALLBACK_SECRET` secret.
+- Secret `CLOUDFLARE_API_TOKEN` with Workers Scripts edit permission for the account.
+- Secret `BUILD_CALLBACK_SECRET` matching the production CMS Worker `BUILD_CALLBACK_SECRET` secret.
 
-Production deployment and custom-domain cutover are separate phases.
+Do not enable production content edits until the production workflow variables/secret match the production CMS Worker; the production CMS rebuild dispatch triggers this workflow on the default branch.
