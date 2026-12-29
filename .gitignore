@@ -1,14 +1,11 @@
 node_modules/
 dist/
-out/
-build/
 .astro/
 coverage/
 .DS_Store
 *.pem
 *.log
 .env*
-.vercel
 *.tsbuildinfo
 .wrangler/
 

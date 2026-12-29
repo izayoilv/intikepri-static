@@ -106,22 +106,18 @@ describe("repository hygiene", () => {
     }
   });
 
-  it("deployment config and docs are Astro-only", () => {
+  it("deployment config and docs are Astro/Workers-only", () => {
     const headers = read("public/_headers");
     expect(headers).toContain("/_astro/*");
     expect(headers).not.toContain("/_next");
-    const dockerfile = read("Dockerfile");
-    expect(dockerfile).toContain("FROM oven/bun:1.5.0-alpine AS builder");
-    expect(dockerfile).toContain("bun install --frozen-lockfile");
-    expect(dockerfile).toContain("bun run build");
-    expect(dockerfile).not.toMatch(/\bnext\b|pnpm/i);
-    const configToml = read("config.toml");
-    expect(configToml).toContain("/_astro/**");
-    expect(configToml).not.toContain("/_next");
-    const woodpecker = read(".woodpecker/build.yml");
-    expect(woodpecker).toContain("astro.config.mjs");
-    expect(woodpecker).not.toContain("next.config.ts");
-    expect(woodpecker).not.toContain("postcss.config.mjs");
+    for (const legacy of [
+      "Dockerfile",
+      "config.toml",
+      ".woodpecker/build.yml",
+      "deploy",
+    ]) {
+      expect(existsSync(path.join(ROOT, legacy)), legacy).toBe(false);
+    }
     const workflow = read(".github/workflows/cms-rebuild.yml");
     for (const command of [
       "bun install --frozen-lockfile",
@@ -143,8 +139,7 @@ describe("repository hygiene", () => {
       "eslint.config.mjs",
       "tsconfig.json",
       ".gitignore",
-      ".dockerignore",
-      "scripts/verify-staging-static.sh",
+      "scripts/verify-static.sh",
     ]) {
       expect(read(relative), relative).not.toMatch(/\bnext\b/i);
     }

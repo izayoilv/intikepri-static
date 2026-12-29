@@ -123,7 +123,7 @@ bun run smoke:production
 
 ### Staging Workers Static Assets baseline
 
-`wrangler.jsonc` deploys `dist/` as the asset-only Worker `intikepri-static-staging` with `auto-trailing-slash` HTML handling and the custom `404.html` page (`404-page`). `public/_headers` is copied into `dist/` by the build and carries the security headers and cache policy matching `config.toml`; workers.dev responses also get `X-Robots-Tag: noindex`. Staging Workers are protected by Cloudflare Access; automated staging checks need an Access service token.
+`wrangler.jsonc` deploys `dist/` as the asset-only Worker `intikepri-static-staging` with `auto-trailing-slash` HTML handling and the custom `404.html` page (`404-page`). `public/_headers` is copied into `dist/` by the build and carries the security headers and cache policy; workers.dev responses also get `X-Robots-Tag: noindex`. Staging Workers are protected by Cloudflare Access; automated staging checks need an Access service token.
 
 ```bash
 export CLOUDFLARE_ACCOUNT_ID=a93174668bb58e62c91f12d31620cdfe
@@ -132,11 +132,7 @@ bun run deploy:staging
 bun run smoke:staging
 ```
 
-`scripts/verify-staging-static.sh` checks the main routes, security/cache headers, an immutable `/_astro/` asset, `images/og-image.jpg`, favicon, `robots.txt`, `sitemap.xml`, the custom 404 page, the trailing-slash redirect, the optional `www → apex` redirect when `WWW_URL` is set, and (when fetch data is present) a news detail page with JSON-LD and canonical. Override the target with `BASE_URL=...`.
-
-### Legacy container pipeline (retired)
-
-The legacy Woodpecker/Flux/k3s static-web-server deployment files (`Dockerfile`, `config.toml`, `deploy/`, `.woodpecker/`) are retained in the repository for historical reference/rollback artifacts only. Production traffic is served by the Workers Static Assets Worker above.
+`scripts/verify-static.sh` checks the main routes, security/cache headers, an immutable `/_astro/` asset, `images/og-image.jpg`, favicon, `robots.txt`, `sitemap.xml`, the custom 404 page, the trailing-slash redirect, the optional `www → apex` redirect when `WWW_URL` is set, and (when fetch data is present) a news detail page with JSON-LD and canonical. Override the target with `BASE_URL=...`.
 
 ## CMS rebuild workflow
 
