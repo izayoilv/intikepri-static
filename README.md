@@ -145,6 +145,7 @@ The legacy Woodpecker/Flux/k3s static-web-server deployment files (`Dockerfile`,
 Configure the repository for production:
 
 - Variable `CMS_BASE_URL=https://api.intikepri.com` (workflow falls back to this URL when unset).
+- Secret `CMS_ADMIN_URL` — private admin CMS origin used only for the build callback; value is not committed to the repository.
 - Variable `STATIC_BASE_URL=https://intikepri.com` (used by the smoke checks).
 - Optional variable `WWW_BASE_URL=https://www.intikepri.com` (smoke redirect target).
 - Variable `CLOUDFLARE_ACCOUNT_ID=a93174668bb58e62c91f12d31620cdfe` (or set it as a secret).
