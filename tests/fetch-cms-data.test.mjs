@@ -34,6 +34,13 @@ const OUTPUT_BY_ENDPOINT = Object.fromEntries(
 
 const SENTINEL = [{ sentinel: true }];
 
+const REDIRECTS_ITEMS = [
+  { resource_type: "news", old_slug: "judul-lama", new_slug: "judul-baru" },
+  { resource_type: "agenda", old_slug: "acara-lama", new_slug: "acara-baru" },
+];
+
+const REDIRECTS_SENTINEL = [{ sentinel: "redirects" }];
+
 function makeItems(feed, count) {
   return Array.from({ length: count }, (_, index) => ({
     [FEEDS[feed].key]: `${feed}-${index}`,
@@ -56,6 +63,38 @@ function feedHandler(itemsByFeed, override, requestLog = []) {
   return (request, response) => {
     const url = new URL(request.url, "http://127.0.0.1");
     const endpoint = url.pathname.split("/").filter(Boolean).at(-1);
+
+    if (endpoint === "redirects") {
+      const count = (requestCounts.get(endpoint) ?? 0) + 1;
+      requestCounts.set(endpoint, count);
+      requestLog.push({
+        feed: "redirects",
+        endpoint,
+        count,
+        page: null,
+        limit: null,
+        search: url.search,
+      });
+      const replacement = override?.({
+        feed: "redirects",
+        endpoint,
+        count,
+        page: null,
+        limit: null,
+        search: url.search,
+      });
+      if (replacement) {
+        sendJson(response, replacement.status, replacement.body);
+        return;
+      }
+      sendJson(response, 200, {
+        success: true,
+        data: { items: REDIRECTS_ITEMS },
+        message: "ok",
+      });
+      return;
+    }
+
     const feed = OUTPUT_BY_ENDPOINT[endpoint];
     if (!feed) {
       sendJson(response, 404, { success: false });
@@ -163,6 +202,10 @@ function writeSentinels(outDir) {
   for (const feed of Object.keys(FEEDS)) {
     writeFileSync(join(outDir, `${feed}.json`), JSON.stringify(SENTINEL));
   }
+  writeFileSync(
+    join(outDir, "redirects.json"),
+    JSON.stringify(REDIRECTS_SENTINEL),
+  );
 }
 
 test("fetches every page of every feed in order and retries a failed request", async () => {
@@ -185,6 +228,231 @@ test("fetches every page of every feed in order and retries a failed request", a
         for (const feed of Object.keys(FEEDS)) {
           assert.deepEqual(readFeed(outDir, feed), itemsByFeed[feed]);
         }
+        assert.deepEqual(readFeed(outDir, "redirects"), REDIRECTS_ITEMS);
+      }),
+  );
+});
+
+test("fetches redirects once without pagination and writes redirects.json", async () => {
+  const itemsByFeed = fixtures();
+  const requests = [];
+
+  await withMockApi(feedHandler(itemsByFeed, null, requests), (baseUrl) =>
+    withTempDir(async (outDir) => {
+      const result = await runFetch(baseUrl, outDir, {
+        REQUEST_ATTEMPTS: "1",
+        FEED_ATTEMPTS: "1",
+      });
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(readFeed(outDir, "redirects"), REDIRECTS_ITEMS);
+      const redirectRequests = requests.filter(
+        (request) => request.feed === "redirects",
+      );
+      assert.equal(redirectRequests.length, 1);
+      assert.equal(redirectRequests[0].search, "");
+    }),
+  );
+});
+
+test("accepts an empty redirects list", async () => {
+  const itemsByFeed = fixtures();
+
+  await withMockApi(
+    feedHandler(itemsByFeed, ({ feed }) =>
+      feed === "redirects"
+        ? {
+            status: 200,
+            body: { success: true, data: { items: [] }, message: "ok" },
+          }
+        : null,
+    ),
+    (baseUrl) =>
+      withTempDir(async (outDir) => {
+        const result = await runFetch(baseUrl, outDir, {
+          REQUEST_ATTEMPTS: "1",
+          FEED_ATTEMPTS: "1",
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+        assert.deepEqual(readFeed(outDir, "redirects"), []);
+      }),
+  );
+});
+
+test("retries a failed redirects request", async () => {
+  const itemsByFeed = fixtures();
+
+  await withMockApi(
+    feedHandler(itemsByFeed, ({ feed, count }) =>
+      feed === "redirects" && count === 1
+        ? { status: 500, body: { success: false } }
+        : null,
+    ),
+    (baseUrl) =>
+      withTempDir(async (outDir) => {
+        const result = await runFetch(baseUrl, outDir, {
+          REQUEST_ATTEMPTS: "2",
+          FEED_ATTEMPTS: "1",
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+        assert.deepEqual(readFeed(outDir, "redirects"), REDIRECTS_ITEMS);
+      }),
+  );
+});
+
+test("retries redirects fetch after an invalid response", async () => {
+  const itemsByFeed = fixtures();
+
+  await withMockApi(
+    feedHandler(itemsByFeed, ({ feed, count }) =>
+      feed === "redirects" && count === 1
+        ? {
+            status: 200,
+            body: {
+              success: true,
+              data: {
+                items: [{ resource_type: "news", old_slug: "tanpa-tujuan" }],
+              },
+              message: "ok",
+            },
+          }
+        : null,
+    ),
+    (baseUrl) =>
+      withTempDir(async (outDir) => {
+        const result = await runFetch(baseUrl, outDir, {
+          REQUEST_ATTEMPTS: "1",
+          FEED_ATTEMPTS: "2",
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+        assert.deepEqual(readFeed(outDir, "redirects"), REDIRECTS_ITEMS);
+      }),
+  );
+});
+
+test("fails closed on invalid redirects responses and preserves prior files", async () => {
+  const itemsByFeed = fixtures();
+  const invalidBodies = [
+    { success: false, data: { items: [] }, message: "no" },
+    { success: true, data: { items: "not-an-array" }, message: "ok" },
+    { success: true, data: null, message: "ok" },
+    { success: true, data: { items: ["not-an-object"] }, message: "ok" },
+    {
+      success: true,
+      data: {
+        items: [{ resource_type: "news", old_slug: "tanpa-tujuan" }],
+      },
+      message: "ok",
+    },
+    {
+      success: true,
+      data: {
+        items: [{ resource_type: "news", old_slug: "lama", new_slug: 123 }],
+      },
+      message: "ok",
+    },
+  ];
+
+  for (const body of invalidBodies) {
+    let attempts = 0;
+    await withMockApi(
+      feedHandler(itemsByFeed, ({ feed }) => {
+        if (feed !== "redirects") return null;
+        attempts += 1;
+        return { status: 200, body };
+      }),
+      (baseUrl) =>
+        withTempDir(async (outDir) => {
+          writeSentinels(outDir);
+          const result = await runFetch(baseUrl, outDir, {
+            REQUEST_ATTEMPTS: "1",
+            FEED_ATTEMPTS: "1",
+          });
+
+          assert.notEqual(result.status, 0);
+          assert.match(result.stderr, /could not fetch a redirects snapshot/);
+          assert.equal(attempts, 1);
+          for (const feed of Object.keys(FEEDS)) {
+            assert.deepEqual(readFeed(outDir, feed), SENTINEL);
+          }
+          assert.deepEqual(readFeed(outDir, "redirects"), REDIRECTS_SENTINEL);
+        }),
+    );
+  }
+});
+
+test("fails closed without partial output when redirects fetch fails", async () => {
+  const itemsByFeed = fixtures();
+
+  await withMockApi(
+    feedHandler(itemsByFeed, ({ feed }) =>
+      feed === "redirects" ? { status: 500, body: { success: false } } : null,
+    ),
+    (baseUrl) =>
+      withTempDir(async (outDir) => {
+        const result = await runFetch(baseUrl, outDir, {
+          REQUEST_ATTEMPTS: "1",
+          FEED_ATTEMPTS: "1",
+        });
+
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /could not fetch a redirects snapshot/);
+        assert.equal(existsSync(join(outDir, "redirects.json")), false);
+        assert.equal(existsSync(join(outDir, "news.json")), false);
+      }),
+  );
+});
+
+test("strips internal_contact from business items before writing", async () => {
+  const itemsByFeed = fixtures();
+  const withPrivateFields = (items) =>
+    items.map((item) => ({
+      ...item,
+      products_services: `Produk ${item.name}`,
+      internal_contact: "SECRET-INTERNAL",
+    }));
+
+  await withMockApi(
+    feedHandler(itemsByFeed, ({ feed, page, limit }) =>
+      feed === "business"
+        ? {
+            status: 200,
+            body: pageBody(
+              withPrivateFields(
+                itemsByFeed.business.slice((page - 1) * limit, page * limit),
+              ),
+              itemsByFeed.business.length,
+              page,
+              limit,
+            ),
+          }
+        : null,
+    ),
+    (baseUrl) =>
+      withTempDir(async (outDir) => {
+        const result = await runFetch(baseUrl, outDir, {
+          REQUEST_ATTEMPTS: "1",
+          FEED_ATTEMPTS: "1",
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+        const businesses = readFeed(outDir, "business");
+        assert.deepEqual(
+          businesses,
+          itemsByFeed.business.map((item) => ({
+            ...item,
+            products_services: `Produk ${item.name}`,
+          })),
+        );
+        for (const business of businesses) {
+          assert.equal("internal_contact" in business, false);
+          assert.ok(business.products_services.startsWith("Produk business-"));
+        }
+        const raw = readFileSync(join(outDir, "business.json"), "utf8");
+        assert.doesNotMatch(raw, /internal_contact|SECRET-INTERNAL/);
       }),
   );
 });

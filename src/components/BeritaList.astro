@@ -1,0 +1,336 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import { formatDateID } from "@/lib/format";
+import { safeJsonScript } from "@/lib/json";
+import { ALL_FILTER, computeNewsList, pageHref } from "@/lib/news-list";
+import type { NewsSummary } from "@/types";
+
+interface Props {
+  items: NewsSummary[];
+  initialPage?: number;
+  locations: string[];
+  organizations: string[];
+}
+
+const { items, initialPage = 1, locations, organizations } = Astro.props;
+
+const state = computeNewsList(items, {
+  search: "",
+  location: ALL_FILTER,
+  organization: ALL_FILTER,
+  page: initialPage,
+});
+
+const payload = { items, initialPage, locations, organizations };
+
+const PAGER_BTN =
+  "inline-flex w-10 h-10 items-center justify-center border border-[#DDDDDD] text-[#333333] disabled:opacity-30 hover:border-[#111111]";
+---
+
+<section class="py-10 md:py-14 bg-white min-h-[60vh]" data-news-list>
+  <div class="max-w-7xl mx-auto px-4 md:px-8">
+    <div class="border-b-2 border-[#111111] pb-4 mb-6">
+      <p class="font-sans text-xs font-bold tracking-[0.25em] uppercase text-[#A42A28] mb-1.5">
+        Berita
+      </p>
+      <h1 class="font-serif text-3xl md:text-4xl font-bold text-[#111111]">
+        Berita &amp; Kegiatan
+      </h1>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-3 mb-3">
+      <div class="relative flex-1">
+        <Icon
+          name="lucide:search"
+          size={16}
+          is:inline
+          aria-hidden="true"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6B6B]"
+        />
+        <input
+          type="text"
+          data-news-search
+          placeholder="Cari berita..."
+          aria-label="Cari berita"
+          class="w-full border border-[#DDDDDD] bg-white pl-9 pr-4 py-2.5 font-sans text-sm text-[#111111] placeholder:text-[#8A8A8A] focus:outline-none focus:border-[#111111]"
+          value=""
+        />
+      </div>
+      <div class="grid grid-cols-2 gap-3 md:flex">
+        <div class="relative">
+          <select
+            data-news-location
+            class="w-full md:w-48 appearance-none border border-[#DDDDDD] bg-white pl-3 pr-8 py-2.5 font-sans text-sm text-[#333333] focus:outline-none focus:border-[#111111] cursor-pointer"
+            aria-label="Filter lokasi"
+          >
+            {locations.map((loc) => (
+              <option value={loc} selected={loc === ALL_FILTER}>
+                {loc === ALL_FILTER ? "Semua Lokasi" : loc}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="lucide:chevron-down"
+            size={14}
+            is:inline
+            aria-hidden="true"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B6B] pointer-events-none"
+          />
+        </div>
+        <div class="relative">
+          <select
+            data-news-organization
+            class="w-full md:w-48 appearance-none border border-[#DDDDDD] bg-white pl-3 pr-8 py-2.5 font-sans text-sm text-[#333333] focus:outline-none focus:border-[#111111] cursor-pointer"
+            aria-label="Filter organisasi"
+          >
+            {organizations.map((org) => (
+              <option value={org} selected={org === ALL_FILTER}>
+                {org === ALL_FILTER ? "Semua Organisasi" : org}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="lucide:chevron-down"
+            size={14}
+            is:inline
+            aria-hidden="true"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B6B] pointer-events-none"
+          />
+        </div>
+      </div>
+    </div>
+
+    <p
+      class="font-sans text-xs text-[#6B6B6B] mb-8"
+      aria-live="polite"
+      data-news-count
+    >
+      {state.filtered.length} berita ditemukan
+    </p>
+
+    <div data-news-results>
+      {state.items.length === 0 ? (
+        <p class="text-center text-[#6B6B6B] font-sans py-20">
+          Tidak ada berita yang cocok.
+        </p>
+      ) : (
+        <>
+          {state.lead && (
+            <a
+              href={`/berita/${state.lead.slug}/`}
+              class="group grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 pb-8 mb-8 border-b border-[#E5E5E5]"
+            >
+              <div class="relative lg:col-span-7 aspect-[16/10] overflow-hidden bg-[#EEEEEE]">
+                <MediaImage
+                  src={state.lead.image}
+                  alt={state.lead.title}
+                  class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+              </div>
+              <div class="lg:col-span-5 flex flex-col justify-center min-w-0">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="inline-block font-sans text-[11px] font-bold tracking-[0.14em] uppercase text-[#A42A28]">
+                    {state.lead.location}
+                  </span>
+                  <span class="font-sans text-[11px] uppercase tracking-wider text-[#6B6B6B]">
+                    {state.lead.organization}
+                  </span>
+                </div>
+                <h2 class="font-serif text-2xl md:text-[2rem] font-bold text-[#111111] leading-[1.2] mb-3 group-hover:text-[#A42A28] transition-colors">
+                  {state.lead.title}
+                </h2>
+                <p class="font-sans text-sm md:text-[15px] text-[#444444] leading-relaxed mb-4 line-clamp-3">
+                  {state.lead.excerpt}
+                </p>
+                <p class="font-sans text-xs flex items-center gap-1.5 text-[#6B6B6B] min-w-0">
+                  <Icon
+                    name="lucide:calendar"
+                    size={12}
+                    is:inline
+                    aria-hidden="true"
+                    class="flex-shrink-0"
+                  />
+                  <time datetime={state.lead.date} class="whitespace-nowrap">
+                    {formatDateID(state.lead.date)}
+                  </time>
+                  {state.lead.author && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span class="truncate">{state.lead.author}</span>
+                    </>
+                  )}
+                </p>
+              </div>
+            </a>
+          )}
+
+          {state.secondary.length > 0 && (
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5 pb-8 mb-2 border-b border-[#E5E5E5]">
+              {state.secondary.map((item) => (
+                <a
+                  href={`/berita/${item.slug}/`}
+                  class="group flex gap-3 md:block"
+                >
+                  <div class="relative w-[38%] max-w-44 md:w-full md:max-w-none flex-shrink-0 aspect-[16/10] overflow-hidden bg-[#EEEEEE]">
+                    <MediaImage
+                      src={item.image}
+                      alt=""
+                      class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      sizes="(max-width: 768px) 38vw, 33vw"
+                    />
+                  </div>
+                  <div class="min-w-0 flex-1 md:mt-3">
+                    <div class="flex items-center gap-2 mb-1.5">
+                      <span class="inline-block font-sans text-[11px] font-bold tracking-[0.14em] uppercase text-[#A42A28]">
+                        {item.location}
+                      </span>
+                    </div>
+                    <h2 class="font-serif text-base md:text-lg font-bold text-[#111111] leading-snug line-clamp-3 md:line-clamp-2 group-hover:text-[#A42A28] transition-colors">
+                      {item.title}
+                    </h2>
+                    <div class="mt-2">
+                      <p class="font-sans text-xs flex items-center gap-1.5 text-[#6B6B6B] min-w-0">
+                        <Icon
+                          name="lucide:calendar"
+                          size={12}
+                          is:inline
+                          aria-hidden="true"
+                          class="flex-shrink-0"
+                        />
+                        <time datetime={item.date} class="whitespace-nowrap">
+                          {formatDateID(item.date)}
+                        </time>
+                      </p>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+
+          {state.rest.length > 0 && (
+            <div class={state.isFrontPage ? "mt-8" : undefined}>
+              {state.isFrontPage && (
+                <h2 class="font-serif text-xl md:text-2xl font-bold text-[#111111] mb-2 flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 bg-[#A42A28] flex-shrink-0"></span>
+                  Berita Lainnya
+                </h2>
+              )}
+              <div>
+                {state.rest.map((item) => (
+                  <a
+                    href={`/berita/${item.slug}/`}
+                    class="group flex gap-4 py-5 border-b border-[#E5E5E5]"
+                  >
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 mb-1.5">
+                        <span class="inline-block font-sans text-[11px] font-bold tracking-[0.14em] uppercase text-[#A42A28]">
+                          {item.location}
+                        </span>
+                        <span class="font-sans text-[11px] uppercase tracking-wider text-[#6B6B6B]">
+                          {item.organization}
+                        </span>
+                      </div>
+                      <h3 class="font-serif text-lg md:text-xl font-bold text-[#111111] leading-snug line-clamp-2 group-hover:text-[#A42A28] transition-colors">
+                        {item.title}
+                      </h3>
+                      <p class="hidden md:block font-sans text-sm text-[#555555] leading-relaxed mt-1.5 line-clamp-2">
+                        {item.excerpt}
+                      </p>
+                      <div class="mt-2">
+                        <p class="font-sans text-xs flex items-center gap-1.5 text-[#6B6B6B] min-w-0">
+                          <Icon
+                            name="lucide:calendar"
+                            size={12}
+                            is:inline
+                            aria-hidden="true"
+                            class="flex-shrink-0"
+                          />
+                          <time datetime={item.date} class="whitespace-nowrap">
+                            {formatDateID(item.date)}
+                          </time>
+                        </p>
+                      </div>
+                    </div>
+                    <div class="relative w-28 sm:w-40 md:w-52 flex-shrink-0 aspect-[16/10] overflow-hidden bg-[#EEEEEE] self-start">
+                      <MediaImage
+                        src={item.image}
+                        alt=""
+                        class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        sizes="208px"
+                      />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+
+    {state.totalPages > 1 && (
+      <nav
+        data-news-pager
+        aria-label="Navigasi halaman berita"
+        class="flex items-center justify-center gap-4 mt-12"
+      >
+        {state.currentPage > 1 ? (
+          <a
+            href={pageHref(state.currentPage - 1)}
+            class={PAGER_BTN}
+            aria-label="Halaman sebelumnya"
+          >
+            <Icon
+              name="lucide:chevron-left"
+              size={16}
+              is:inline
+              aria-hidden="true"
+            />
+          </a>
+        ) : (
+          <span class={`${PAGER_BTN} opacity-30`} aria-hidden="true">
+            <Icon name="lucide:chevron-left" size={16} is:inline />
+          </span>
+        )}
+        <span class="font-sans text-sm text-[#333333]">
+          Halaman {state.currentPage} dari {state.totalPages}
+        </span>
+        {state.currentPage < state.totalPages ? (
+          <a
+            href={pageHref(state.currentPage + 1)}
+            class={PAGER_BTN}
+            aria-label="Halaman berikutnya"
+          >
+            <Icon
+              name="lucide:chevron-right"
+              size={16}
+              is:inline
+              aria-hidden="true"
+            />
+          </a>
+        ) : (
+          <span class={`${PAGER_BTN} opacity-30`} aria-hidden="true">
+            <Icon name="lucide:chevron-right" size={16} is:inline />
+          </span>
+        )}
+      </nav>
+    )}
+  </div>
+
+  <script
+    is:inline
+    type="application/json"
+    data-news-list-data
+    set:html={safeJsonScript(payload)}
+  ></script>
+</section>
+
+<script>
+  import "@/scripts/news-list";
+</script>

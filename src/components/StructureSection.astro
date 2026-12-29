@@ -1,0 +1,103 @@
+---
+import MediaImage from "@/components/MediaImage.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import { bidangPengurus, pengurusKSB } from "@/lib/data";
+
+interface Props {
+  index?: string;
+}
+
+const { index } = Astro.props;
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const filled = pengurusKSB.filter((p) => p.nama.trim() !== "");
+const hasVacancies = filled.length < pengurusKSB.length;
+---
+
+<section class="bg-white px-4 md:px-8 py-16 md:py-28">
+  <div class="max-w-7xl mx-auto">
+    <div
+      class="struct-reveal flex flex-wrap items-end justify-between gap-x-10 gap-y-4"
+      data-reveal
+    >
+      <SectionHeading index={index} label="Pengurus">
+        Susunan pengurus <span class="italic text-[#A42A28]">2026–2030</span>.
+      </SectionHeading>
+      {hasVacancies && (
+        <p class="max-w-sm font-sans text-sm leading-relaxed text-[#6B6B6B]">
+          Susunan pengurus lengkap periode 2026–2030 akan segera diperbarui.
+        </p>
+      )}
+    </div>
+
+    <ul class="mt-10 md:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {filled.map((p) => (
+        <li
+          class="struct-reveal flex items-center gap-4 bg-[#FAF6EF] border border-[#E5DBCD] p-4"
+          data-reveal
+        >
+          <div class="relative w-16 h-16 flex-shrink-0 overflow-hidden bg-[#F0E6DC]">
+            {p.foto ? (
+              <MediaImage
+                src={p.foto}
+                alt={p.nama}
+                class="absolute inset-0 h-full w-full object-cover"
+                sizes="64px"
+              />
+            ) : (
+              <svg
+                viewBox="0 0 48 48"
+                fill="none"
+                class="w-full h-full"
+                aria-hidden="true"
+              >
+                <rect width="48" height="48" fill="#F0E6DC"></rect>
+                <circle cx="24" cy="18" r="8" fill="#D8C3B0"></circle>
+                <path d="M8 48c0-9 7-15 16-15s16 6 16 15" fill="#D8C3B0"></path>
+              </svg>
+            )}
+          </div>
+          <div class="min-w-0">
+            <p class="font-sans text-[11px] font-semibold tracking-[0.16em] uppercase text-[#A42A28]">
+              {p.jabatan}
+            </p>
+            <p class="mt-1 font-serif text-lg font-bold text-[#1C1714] truncate">
+              {p.nama}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <h3
+      class="struct-reveal mt-16 md:mt-24 font-serif text-2xl md:text-[2rem] font-bold text-[#1C1714]"
+      data-reveal
+    >
+      {bidangPengurus.length} bidang kerja
+    </h3>
+    <ol class="mt-6 md:mt-8 grid grid-cols-2 lg:grid-cols-4 border-t border-l border-[#E5DBCD]">
+      {bidangPengurus.map((b, i) => (
+        <li
+          class="struct-reveal p-4 md:p-6 border-r border-b border-[#E5DBCD] hover:bg-[#FAF6EF] transition-colors"
+          data-reveal
+        >
+          <span class="font-serif italic text-[15px] text-[#8F6440]">
+            {pad2(i + 1)}
+          </span>
+          <h4 class="mt-2 md:mt-3 font-serif text-base md:text-lg leading-snug font-bold text-[#1C1714]">
+            {b.name.replace(/^Bidang\s+/, "")}
+          </h4>
+          <p class="mt-1.5 font-sans text-[13px] md:text-sm leading-relaxed text-[#6B6B6B]">
+            {b.desc}
+          </p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { initReveal } from "@/scripts/reveal";
+
+  initReveal();
+</script>

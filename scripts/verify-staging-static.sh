@@ -3,6 +3,8 @@ set -eu
 
 BASE_URL=${BASE_URL:-https://intikepri-static-staging.izayoilv.workers.dev}
 BASE_URL=${BASE_URL%/}
+BASE_HOST=${BASE_URL#*://}
+BASE_HOST=${BASE_HOST%%/*}
 
 fail() {
   echo "ERROR: $*" >&2
@@ -65,18 +67,26 @@ for route in / /tentang-kami/ /berita/ /agenda/ /galeri/ /direktori/ /pustaka/ /
   assert_header "$TMP_DIR/$slug.headers" "X-Frame-Options" "SAMEORIGIN"
   assert_header "$TMP_DIR/$slug.headers" "Content-Security-Policy" "object-src 'none'"
   assert_header "$TMP_DIR/$slug.headers" "Cache-Control" "no-cache"
+  case "$BASE_HOST" in
+    *.workers.dev)
+      assert_header "$TMP_DIR/$slug.headers" "X-Robots-Tag" "noindex"
+      ;;
+  esac
   if ! grep -qi '<html' "$TMP_DIR/$slug.body"; then
     fail "$route did not return HTML"
   fi
+  if grep -q '/_next/' "$TMP_DIR/$slug.body"; then
+    fail "$route still references /_next/ assets"
+  fi
 done
 
-asset=$(grep -o '/_next/static/[^" ]*\.js' "$TMP_DIR/home.body" | head -1 || true)
+asset=$(grep -oE '/_astro/[^" ]+\.(js|css)' "$TMP_DIR/home.body" | head -1 || true)
 if [ -n "$asset" ]; then
   fetch "$asset" "$TMP_DIR/asset.body" "$TMP_DIR/asset.headers" 200
   assert_header "$TMP_DIR/asset.headers" "Cache-Control" "max-age=31536000"
   assert_header "$TMP_DIR/asset.headers" "Cache-Control" "immutable"
 else
-  fail "no /_next/static/*.js asset referenced from home"
+  fail "no /_astro/*.js or *.css asset referenced from home"
 fi
 
 fetch /images/og-image.jpg "$TMP_DIR/image.body" "$TMP_DIR/image.headers" 200
@@ -110,6 +120,25 @@ case "$location" in
   */tentang-kami/) ;;
   *) fail "/tentang-kami redirect Location was '$location'" ;;
 esac
+
+if [ -f dist/_redirects ]; then
+  redirect_pair=$(awk 'NF >= 3 && $1 ~ /^\// && $2 ~ /^\// && $3 == 301 { print $1 " " $2; exit }' dist/_redirects 2>/dev/null || true)
+  if [ -n "$redirect_pair" ]; then
+    redirect_source=$(printf '%s\n' "$redirect_pair" | cut -d' ' -f1)
+    redirect_target=$(printf '%s\n' "$redirect_pair" | cut -d' ' -f2)
+    rule_headers="$TMP_DIR/rule-redirect.headers"
+    rule_status=$(curl -sS --connect-timeout 10 --max-time 30 \
+      -D "$rule_headers" -o /dev/null -w '%{http_code}' "$BASE_URL$redirect_source")
+    if [ "$rule_status" != "301" ]; then
+      fail "$redirect_source returned $rule_status (expected 301)"
+    fi
+    rule_location=$(header_value "$(cat "$rule_headers")" "Location")
+    case "$rule_location" in
+      *"$redirect_target") ;;
+      *) fail "$redirect_source redirect Location was '$rule_location' (expected $redirect_target)" ;;
+    esac
+  fi
+fi
 
 if [ -f src/data/news.json ]; then
   news_slug=$(jq -r '.[0].slug // empty' src/data/news.json 2>/dev/null || true)

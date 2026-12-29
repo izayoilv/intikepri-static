@@ -1,0 +1,139 @@
+---
+import MediaImage from "@/components/MediaImage.astro";
+
+interface Props {
+  photos?: string[];
+}
+
+const { photos = [] } = Astro.props;
+
+const FALLBACK = [
+  "/images/hero-bg.jpeg",
+  "/images/hero-bg-2.jpeg",
+  "/images/hero-bg-3.jpeg",
+  "/images/footer-bg.jpeg",
+];
+
+const COLUMNS = [
+  { start: 0, aspect: "aspect-[3/4]", anim: "mosaic-up", dur: "46s" },
+  { start: 3, aspect: "aspect-[4/5]", anim: "mosaic-down", dur: "52s" },
+  { start: 5, aspect: "aspect-[3/4]", anim: "mosaic-up", dur: "60s" },
+];
+
+const LOCAL_DIMENSIONS: Record<string, { width: number; height: number }> = {
+  "/images/hero-bg.jpeg": { width: 1504, height: 1000 },
+  "/images/hero-bg-2.jpeg": { width: 1280, height: 851 },
+  "/images/hero-bg-3.jpeg": { width: 1280, height: 851 },
+  "/images/footer-bg.jpeg": { width: 1536, height: 1024 },
+};
+
+const pool = photos.length >= 4 ? photos.slice(0, 8) : FALLBACK;
+const columns = COLUMNS.map((column, ci) => {
+  const start = column.start % pool.length;
+  const items = [...pool.slice(start), ...pool.slice(0, start)].slice(0, 4);
+  return { ...column, ci, track: [...items, ...items] };
+});
+---
+
+<section
+  data-hero
+  class="relative min-h-svh overflow-hidden bg-[#120D0C] text-white flex flex-col"
+>
+  <div
+    data-hero-mosaic
+    aria-hidden="true"
+    class="mosaic absolute flex gap-2.5 lg:gap-[18px] -top-10 -left-8 -right-8 h-[64%] lg:h-[135%] lg:-top-40 lg:left-auto lg:-right-16 lg:w-[60%]"
+  >
+    {columns.map((col) => (
+      <div class="flex-1 min-w-0 overflow-hidden">
+        <div
+          class={`${col.anim} flex flex-col gap-2.5 lg:gap-[18px]`}
+          style={`animation-duration: ${col.dur}`}
+        >
+          {col.track.map((src, i) => {
+            const dimensions = LOCAL_DIMENSIONS[src];
+            const priority = col.ci === 0 && i < 2;
+            return (
+              <div
+                class={`relative ${col.aspect} overflow-hidden bg-[#2A201C]`}
+              >
+                <MediaImage
+                  src={src}
+                  alt=""
+                  class="absolute inset-0 h-full w-full object-cover brightness-[0.82] saturate-[0.85] transition-[filter,transform] duration-700 hover:brightness-100 hover:saturate-100 hover:scale-[1.03]"
+                  sizes="(max-width: 1024px) 34vw, 20vw"
+                  width={dimensions?.width}
+                  height={dimensions?.height}
+                  loading={priority ? "eager" : "lazy"}
+                  fetchpriority={priority ? "high" : undefined}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <div
+    aria-hidden="true"
+    class="lg:hidden absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(18,13,12,0.55)_0%,rgba(18,13,12,0)_14%,rgba(18,13,12,0)_30%,rgba(18,13,12,0.85)_52%,#120D0C_62%)]"
+  ></div>
+  <div
+    aria-hidden="true"
+    class="hidden lg:block absolute inset-0 pointer-events-none bg-[linear-gradient(90deg,#120D0C_0%,#120D0C_34%,rgba(18,13,12,0.82)_50%,rgba(18,13,12,0.15)_72%,rgba(18,13,12,0.35)_100%)]"
+  ></div>
+  <div
+    aria-hidden="true"
+    class="hidden lg:block absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(18,13,12,0.55)_0%,rgba(18,13,12,0)_18%,rgba(18,13,12,0)_80%,rgba(18,13,12,0.85)_100%)]"
+  ></div>
+
+  <div class="relative flex-1 w-full max-w-7xl mx-auto px-5 md:px-8 pt-24 pb-8 lg:py-28 flex flex-col justify-end lg:justify-center">
+    <div class="hero-content max-w-[620px] lg:max-w-[720px]">
+      <p class="mb-3.5 lg:mb-6 font-sans text-[10.5px] lg:text-xs font-semibold tracking-[0.22em] lg:tracking-[0.28em] uppercase text-[#D9A56F]">
+        Perhimpunan Indonesia Tionghoa · Kepri
+      </p>
+      <h1 class="font-serif font-extrabold text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-[5.25rem] lg:leading-none tracking-[-0.02em]">
+        <span class="sr-only">
+          Perhimpunan Indonesia Tionghoa Provinsi Kepulauan Riau:{" "}
+        </span>
+        Tulus memberi,{" "}
+        <span class="italic font-semibold text-[#E8B37C]">
+          ikhlas mengabdi.
+        </span>
+      </h1>
+      <p class="mt-3.5 lg:mt-7 font-sans text-[15px] lg:text-lg leading-[1.6] lg:leading-[1.65] text-white/85 max-w-[520px]">
+        Sejak 2004, anggota di tujuh cabang se-Kepulauan Riau bergerak bersama
+        di bidang sosial, budaya, pendidikan, dan ekonomi.
+      </p>
+      <p
+        lang="zh"
+        class="font-zh mt-2 lg:mt-3.5 text-sm lg:text-base tracking-[0.14em] text-white/60"
+      >
+        以诚相予 · 以心相奉
+      </p>
+      <div class="mt-6 lg:mt-10 grid grid-cols-2 sm:flex gap-2.5 sm:gap-3.5">
+        <a
+          href="/tentang-kami/"
+          class="flex items-center justify-center text-center bg-[#A42A28] text-white px-4 sm:px-6 py-4 font-sans text-[14.5px] sm:text-[15px] font-semibold hover:bg-[#8a2320] transition-colors"
+        >
+          Kenali INTI Kepri
+        </a>
+        <a
+          href="/bergabung/"
+          class="flex items-center justify-center text-center border border-white/40 text-white px-4 sm:px-6 py-4 font-sans text-[14.5px] sm:text-[15px] font-medium hover:bg-white/10 transition-colors"
+        >
+          Cara Bergabung
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <p class="hidden lg:block absolute right-16 bottom-8 font-sans text-xs tracking-[0.16em] uppercase text-white/70">
+    Foto dari kegiatan INTI Kepri
+  </p>
+</section>
+
+<script>
+  import "@/scripts/hero";
+</script>

@@ -1,0 +1,11 @@
+---
+import { safeJsonScript } from "@/lib/json";
+
+interface Props {
+  data: object;
+}
+
+const { data } = Astro.props;
+---
+
+<script is:inline type="application/ld+json" set:html={safeJsonScript(data)} />

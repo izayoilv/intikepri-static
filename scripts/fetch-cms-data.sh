@@ -168,6 +168,13 @@ fetch_feed_once() {
     return 1
   fi
 
+  if [ "$ffo_output" = "business" ]; then
+    if ! jq 'map(del(.internal_contact))' "$ffo_dest" > "$ffo_dest.stripped"; then
+      return 1
+    fi
+    mv "$ffo_dest.stripped" "$ffo_dest"
+  fi
+
   return 0
 }
 
@@ -193,6 +200,77 @@ fetch_feed() {
   return 1
 }
 
+fetch_redirects_request() {
+  frr_dest=$1
+  frr_attempt=1
+
+  while [ "$frr_attempt" -le "$REQUEST_ATTEMPTS" ]; do
+    if curl -fsS --connect-timeout 5 --max-time 30 \
+      "$API_BASE/redirects" -o "$frr_dest"; then
+      return 0
+    fi
+
+    frr_attempt=$((frr_attempt + 1))
+    if [ "$frr_attempt" -le "$REQUEST_ATTEMPTS" ]; then
+      echo "WARNING: redirects request failed; retrying" >&2
+      pause
+    fi
+  done
+
+  return 1
+}
+
+fetch_redirects_once() {
+  fro_dest=$1
+  fro_page_file="$TMP_DIR/redirects.page.json"
+
+  if ! fetch_redirects_request "$fro_page_file"; then
+    return 1
+  fi
+
+  if ! jq -e '
+    def valid_item:
+      if type == "object" then
+        ((.resource_type | type) == "string")
+        and ((.old_slug | type) == "string")
+        and ((.new_slug | type) == "string")
+      else false end;
+    if (.success == true) and ((.data | type) == "object") then
+      if (.data.items | type) == "array" then
+        .data.items | all(valid_item)
+      else false end
+    else false end
+  ' "$fro_page_file" >/dev/null; then
+    echo "WARNING: redirects returned an invalid response" >&2
+    return 1
+  fi
+
+  if ! jq '.data.items' "$fro_page_file" > "$fro_dest"; then
+    return 1
+  fi
+
+  return 0
+}
+
+fetch_redirects() {
+  fr_attempt=1
+
+  while [ "$fr_attempt" -le "$FEED_ATTEMPTS" ]; do
+    if fetch_redirects_once "$TMP_DIR/redirects.json"; then
+      return 0
+    fi
+
+    echo "WARNING: retrying redirects snapshot (attempt $fr_attempt/$FEED_ATTEMPTS)" >&2
+    fr_attempt=$((fr_attempt + 1))
+    if [ "$fr_attempt" -le "$FEED_ATTEMPTS" ]; then
+      pause
+    fi
+  done
+
+  echo "ERROR: could not fetch a redirects snapshot" >&2
+  return 1
+}
+
 for feed_spec in \
   news:news:slug \
   gallery:gallery:image \
@@ -208,6 +286,8 @@ do
   fetch_feed "$endpoint" "$output" "$key"
 done
 
-for output in news gallery business agenda document video; do
+fetch_redirects
+
+for output in news gallery business agenda document video redirects; do
   mv "$TMP_DIR/$output.json" "$OUT_DIR/$output.json"
 done

@@ -1,7 +1,8 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 import { agendaEndMs, sortAgenda } from "@/lib/agenda";
+import { parseBusinesses } from "@/lib/business";
 import { newsToText } from "@/lib/news-text";
 import type {
   AgendaEvent,
@@ -28,7 +29,8 @@ function readData<T>(name: string): T[] {
 
 export const getNews = () => readData<News>("news");
 export const getGallery = () => readData<GalleryPhoto>("gallery");
-export const getBusinesses = () => readData<Business>("business");
+export const getBusinesses = () =>
+  parseBusinesses(readData<Business>("business")) ?? [];
 export const getAgenda = () => readData<AgendaEvent>("agenda");
 export const getDocuments = () => readData<DocumentItem>("document");
 export const getVideos = () =>

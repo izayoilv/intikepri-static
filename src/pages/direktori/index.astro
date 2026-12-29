@@ -1,0 +1,29 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import DirektoriList from "@/components/DirektoriList.astro";
+import { businessItemListLd } from "@/lib/business";
+import { getBusinesses } from "@/lib/content";
+import { buildPageMeta } from "@/lib/seo";
+
+const DESCRIPTION =
+  "Direktori bisnis anggota dan komunitas INTI Kepulauan Riau: kuliner, jasa, retail, dan UMKM di Batam, Tanjungpinang, Karimun, dan seluruh Kepri.";
+
+const meta = buildPageMeta({
+  title: "Direktori Bisnis",
+  description: DESCRIPTION,
+  path: "/direktori/",
+});
+
+const items = getBusinesses();
+const itemListLd = businessItemListLd(items);
+---
+
+<BaseLayout meta={meta} jsonLd={itemListLd ?? undefined}>
+  <main>
+    <div class="pt-16">
+      <Breadcrumb items={[{ label: "Direktori Bisnis" }]} />
+      <DirektoriList items={items} />
+    </div>
+  </main>
+</BaseLayout>

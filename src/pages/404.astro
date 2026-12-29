@@ -1,0 +1,51 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import { buildPageMeta } from "@/lib/seo";
+
+const meta = buildPageMeta({
+  title: "Halaman tidak ditemukan",
+  description:
+    "Perhimpunan Indonesia Tionghoa (INTI) Provinsi Kepulauan Riau - Tulus memberi, ikhlas mengabdi.",
+  path: "/404/",
+  noindex: true,
+});
+---
+
+<BaseLayout
+  meta={meta}
+  showFooterCta={false}
+  noindex
+  canonical={false}
+  useDefaultSocialMetadata
+>
+  <main class="min-h-[70vh] bg-white flex items-center justify-center px-4 pt-24 pb-16">
+    <div class="text-center">
+      <p
+        class="font-serif text-7xl font-bold text-[#A42A28]/20 mb-4"
+        aria-hidden="true"
+      >
+        404
+      </p>
+      <h1 class="font-serif text-2xl font-bold text-[#1A1A1A] mb-2">
+        Halaman tidak ditemukan
+      </h1>
+      <p class="font-sans text-sm text-[#6B6B6B] mb-8">
+        Halaman yang Anda cari tidak tersedia atau sudah dipindahkan.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 bg-[#A42A28] text-white px-6 py-3 font-sans text-sm font-medium hover:bg-[#8a2320] transition-colors"
+        >
+          Kembali ke Beranda
+        </a>
+        <a
+          href="/berita/"
+          class="inline-flex items-center gap-2 border border-[#E5E5E5] text-[#1A1A1A] px-6 py-3 font-sans text-sm font-medium hover:border-[#A42A28]/40 transition-colors"
+        >
+          Baca Berita Terbaru
+        </a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

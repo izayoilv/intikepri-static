@@ -1,0 +1,361 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import {
+  BUSINESS_ALL,
+  BUSINESS_PAGE_SIZE,
+  businessCategories,
+  businessLocations,
+  businessPhoto,
+  businessRegistrationHref,
+  computeBusinessList,
+  isFeaturedBusiness,
+  parseBusinesses,
+} from "@/lib/business";
+import { safeJsonScript } from "@/lib/json";
+import { CONTACT } from "@/lib/site";
+import { safeHttpUrl } from "@/lib/url";
+import type { Business } from "@/types";
+
+interface Props {
+  items?: Business[];
+}
+
+const { items: rawItems = [] } = Astro.props;
+const items = parseBusinesses(rawItems) ?? [];
+const categories = businessCategories(items);
+const locations = businessLocations(items);
+const initial = computeBusinessList(
+  items,
+  { search: "", category: BUSINESS_ALL, location: BUSINESS_ALL },
+  1,
+);
+const registerHref = businessRegistrationHref(CONTACT.email);
+const payload = { items, pageSize: BUSINESS_PAGE_SIZE, registerHref };
+---
+
+<section class="py-16 md:py-24 bg-white min-h-[60vh]" data-direktori-list>
+  <div class="max-w-5xl mx-auto px-4 md:px-8">
+    <div class="mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+      <div>
+        <p class="text-[#8F6440] font-sans text-sm tracking-[0.3em] uppercase mb-3">
+          Direktori
+        </p>
+        <h1 class="font-serif text-3xl md:text-4xl font-bold text-[#1A1A1A]">
+          Direktori Bisnis
+        </h1>
+        <p class="font-sans text-sm text-[#6B6B6B] mt-3 max-w-2xl">
+          Usaha dan UMKM dari anggota serta komunitas INTI Kepulauan Riau.
+          Dukung bisnis sesama anggota komunitas.
+        </p>
+      </div>
+      <a
+        href={registerHref}
+        data-direktori-register
+        class="inline-flex items-center gap-2 bg-[#A42A28] text-white px-5 py-3 font-sans text-sm font-medium hover:bg-[#8a2320] transition-colors flex-shrink-0"
+      >
+        <Icon name="lucide:mail" size={16} is:inline aria-hidden="true" />{" "}
+        Daftarkan Bisnis Anda
+      </a>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-3 mb-3">
+      <div class="relative flex-1">
+        <Icon
+          name="lucide:search"
+          size={16}
+          is:inline
+          aria-hidden="true"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6B6B]"
+        />
+        <input
+          type="text"
+          data-direktori-search
+          placeholder="Cari bisnis..."
+          aria-label="Cari bisnis"
+          class="w-full border border-[#E5E5E5] bg-white pl-9 pr-4 py-2.5 font-sans text-sm text-[#1A1A1A] placeholder:text-[#8A8A8A] focus:outline-none focus:border-[#A42A28]"
+          value=""
+        />
+      </div>
+      {categories.length > 2 && (
+        <div class="relative" data-direktori-category-wrap>
+          <select
+            data-direktori-category
+            class="w-full md:w-52 appearance-none border border-[#E5E5E5] bg-white pl-3 pr-8 py-2.5 font-sans text-sm text-[#666666] focus:outline-none focus:border-[#A42A28] cursor-pointer"
+            aria-label="Filter kategori"
+          >
+            {categories.map((cat) => (
+              <option value={cat} selected={cat === BUSINESS_ALL}>
+                {cat === BUSINESS_ALL ? "Semua Kategori" : cat}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="lucide:chevron-down"
+            size={14}
+            is:inline
+            aria-hidden="true"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B6B] pointer-events-none"
+          />
+        </div>
+      )}
+      {locations.length > 2 && (
+        <div class="relative" data-direktori-location-wrap>
+          <select
+            data-direktori-location
+            class="w-full md:w-52 appearance-none border border-[#E5E5E5] bg-white pl-3 pr-8 py-2.5 font-sans text-sm text-[#666666] focus:outline-none focus:border-[#A42A28] cursor-pointer"
+            aria-label="Filter lokasi"
+          >
+            {locations.map((loc) => (
+              <option value={loc} selected={loc === BUSINESS_ALL}>
+                {loc === BUSINESS_ALL ? "Semua Lokasi" : loc}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="lucide:chevron-down"
+            size={14}
+            is:inline
+            aria-hidden="true"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B6B] pointer-events-none"
+          />
+        </div>
+      )}
+    </div>
+    <p
+      class="font-sans text-xs text-[#6B6B6B] mb-8"
+      aria-live="polite"
+      data-direktori-count
+    >
+      {items.length} bisnis ditemukan
+    </p>
+
+    <div data-direktori-results>
+      {initial.items.length === 0 ? (
+        <div class="text-center py-20">
+          <Icon
+            name="lucide:store"
+            size={40}
+            is:inline
+            aria-hidden="true"
+            class="mx-auto text-[#E5E5E5] mb-4"
+          />
+          <p class="text-[#6B6B6B] font-sans mb-6">
+            {items.length === 0
+              ? "Belum ada bisnis terdaftar. Jadilah yang pertama!"
+              : "Tidak ada bisnis yang cocok."}
+          </p>
+          {items.length === 0 && (
+            <a
+              href={registerHref}
+              class="inline-flex items-center gap-2 text-[#A42A28] font-sans text-sm font-medium"
+            >
+              <Icon name="lucide:mail" size={16} is:inline aria-hidden="true" />{" "}
+              Daftarkan bisnis Anda via email
+            </a>
+          )}
+        </div>
+      ) : (
+        <div class="space-y-4">
+          {initial.items.map((biz, index) => {
+            const photo = businessPhoto(biz);
+            const website = safeHttpUrl(biz.contacts?.website);
+            return (
+              <div
+                role="button"
+                tabindex="0"
+                data-direktori-card
+                data-direktori-card-index={index}
+                class="group bg-white border border-[#E5E5E5] hover:shadow-lg transition-shadow flex flex-col sm:flex-row cursor-pointer overflow-hidden"
+                aria-label={`Lihat detail ${biz.name}`}
+              >
+                <div class="relative sm:w-56 md:w-64 flex-shrink-0 aspect-[16/9] sm:aspect-auto sm:min-h-[132px] bg-[#F7F7F7] overflow-hidden">
+                  {photo ? (
+                    <MediaImage
+                      src={photo}
+                      alt={`Foto ${biz.name}`}
+                      class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      sizes="(max-width: 768px) 100vw, 256px"
+                    />
+                  ) : (
+                    <div class="absolute inset-0 flex items-center justify-center">
+                      <Icon
+                        name="lucide:store"
+                        size={30}
+                        is:inline
+                        aria-hidden="true"
+                        class="text-[#DDDDDD]"
+                      />
+                    </div>
+                  )}
+                  <div class="hidden sm:block absolute inset-0 bg-gradient-to-r from-transparent from-45% to-white" />
+                  <div class="sm:hidden absolute inset-0 bg-gradient-to-b from-transparent from-55% to-white" />
+                </div>
+
+                <div class="flex-1 min-w-0 px-4 py-3.5 md:px-5 flex flex-col">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h2 class="font-serif text-lg md:text-xl font-semibold text-[#1A1A1A] leading-snug group-hover:text-[#A42A28] transition-colors">
+                      {biz.name}
+                    </h2>
+                    {isFeaturedBusiness(biz) && (
+                      <span class="bg-[#C8956C]/15 text-[#8F6440] font-sans text-[10px] tracking-wider uppercase px-2 py-0.5 font-medium">
+                        Unggulan
+                      </span>
+                    )}
+                  </div>
+                  <p class="font-sans text-xs text-[#6B6B6B] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span class="text-[#A42A28]">{biz.category}</span>
+                    {biz.location && (
+                      <>
+                        <span class="w-1 h-1 bg-[#DDDDDD] rounded-full" />
+                        <span class="flex items-center gap-1">
+                          <Icon
+                            name="lucide:map-pin"
+                            size={11}
+                            is:inline
+                            aria-hidden="true"
+                            class="text-[#8F6440]"
+                          />{" "}
+                          {biz.location}
+                        </span>
+                      </>
+                    )}
+                    {biz.owner && (
+                      <>
+                        <span class="w-1 h-1 bg-[#DDDDDD] rounded-full" />
+                        <span class="flex items-center gap-1">
+                          <Icon
+                            name="lucide:user"
+                            size={11}
+                            is:inline
+                            aria-hidden="true"
+                          />{" "}
+                          {biz.owner}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <p class="mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-2">
+                    {biz.description}
+                  </p>
+                  {biz.products_services && (
+                    <p class="mt-1 font-sans text-xs text-[#666666] leading-relaxed line-clamp-1">
+                      <span class="text-[#8F6440] font-medium">
+                        Produk / Jasa:
+                      </span>{" "}
+                      {biz.products_services}
+                    </p>
+                  )}
+                  <div class="mt-auto pt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    {website && (
+                      <a
+                        href={website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1.5 text-[#A42A28] font-sans text-xs font-semibold underline-offset-4 hover:underline"
+                      >
+                        <Icon
+                          name="lucide:globe"
+                          size={13}
+                          is:inline
+                          aria-hidden="true"
+                        />{" "}
+                        Kunjungi Website{" "}
+                        <Icon
+                          name="lucide:arrow-right"
+                          size={12}
+                          is:inline
+                          aria-hidden="true"
+                        />
+                      </a>
+                    )}
+                    {biz.address && (
+                      <span class="hidden md:inline-flex font-sans text-[11px] text-[#767676] truncate items-center gap-1">
+                        <Icon
+                          name="lucide:map-pin"
+                          size={11}
+                          is:inline
+                          aria-hidden="true"
+                          class="text-[#8F6440]"
+                        />{" "}
+                        {biz.address}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+
+    {initial.totalPages > 1 && (
+      <div
+        class="flex items-center justify-center gap-4 mt-12"
+        data-direktori-pagination
+      >
+        <button
+          type="button"
+          data-direktori-prev
+          disabled={initial.currentPage === 1}
+          class="p-2 border border-[#E5E5E5] text-[#666666] disabled:opacity-30 hover:border-[#A42A28]/40"
+          aria-label="Halaman sebelumnya"
+        >
+          <Icon
+            name="lucide:chevron-left"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </button>
+        <span class="font-sans text-sm text-[#666666]" data-direktori-page>
+          {initial.currentPage} / {initial.totalPages}
+        </span>
+        <button
+          type="button"
+          data-direktori-next
+          disabled={initial.currentPage === initial.totalPages}
+          class="p-2 border border-[#E5E5E5] text-[#666666] disabled:opacity-30 hover:border-[#A42A28]/40"
+          aria-label="Halaman berikutnya"
+        >
+          <Icon
+            name="lucide:chevron-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    )}
+  </div>
+
+  {items.length > 0 && (
+    <div
+      hidden
+      data-direktori-modal
+      class="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detail bisnis"
+      aria-hidden="true"
+    >
+      <div
+        class="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+        data-direktori-modal-panel
+      />
+    </div>
+  )}
+
+  <script
+    is:inline
+    type="application/json"
+    data-direktori-list-data
+    set:html={safeJsonScript(payload)}
+  ></script>
+</section>
+
+<script>
+  import "@/scripts/direktori";
+</script>

@@ -64,3 +64,115 @@ export const KEPRI_REGIONS: KepriRegion[] = [
     d: "M223.6 654.7 225.2 655.8 227.4 656.5 224.7 658.8 220.3 656.9 220.6 654.9 223.6 654.7ZM232.3 661.2 229.9 661.7 228.3 660.1 226.6 660.4 226.7 657.8 228.7 656.7 227.5 656.1 225.5 653.1 222.4 652.7 220.4 651.4 220.3 648.2 221.3 646.4 220.8 645.4 217.5 644 216.2 641.7 216.6 640 218.5 640.5 225.3 639.4 226 639.9 226.2 638.5 230 638.2 230.9 640.8 233.2 641.4 233.3 643.3 238.5 648.8 238 650.7 236.1 652.9 235.1 658.4 233.4 658.9 232.3 661.2Z",
   },
 ];
+
+export const KEPRI_ALL_REGION_IDS: KepriRegionId[] = KEPRI_REGIONS.map(
+  (region) => region.id,
+);
+
+const KEPRI_CLUSTER: KepriRegionId[] = ["batam", "bintan", "tanjungpinang"];
+
+export function kepriRegionsForBranch(name: string): KepriRegionId[] {
+  const normalized = name.toLowerCase();
+  if (normalized.includes("provinsi")) return KEPRI_ALL_REGION_IDS;
+  if (normalized.includes("tanjungpinang")) return ["tanjungpinang", "bintan"];
+  if (normalized.includes("batam")) return ["batam"];
+  if (normalized.includes("karimun")) return ["karimun"];
+  if (normalized.includes("lingga")) return ["lingga"];
+  if (normalized.includes("anambas")) return ["anambas"];
+  if (normalized.includes("natuna")) return ["natuna"];
+  return KEPRI_ALL_REGION_IDS;
+}
+
+export interface KepriMapFrame {
+  s: number;
+  tx: number;
+  ty: number;
+  cx: number;
+  cy: number;
+}
+
+export function kepriMapFrame(ids: KepriRegionId[]): KepriMapFrame {
+  const { w: W, h: H } = KEPRI_VIEWBOX;
+  if (ids.length === KEPRI_ALL_REGION_IDS.length) {
+    return { s: 1, tx: 0, ty: 0, cx: W / 2, cy: H / 2 };
+  }
+  const boxes = KEPRI_REGIONS.filter((region) => ids.includes(region.id)).map(
+    (region) => region.focus,
+  );
+  if (boxes.length === 0) {
+    return { s: 1, tx: 0, ty: 0, cx: W / 2, cy: H / 2 };
+  }
+  const x1 = Math.min(...boxes.map((box) => box[0]));
+  const y1 = Math.min(...boxes.map((box) => box[1]));
+  const x2 = Math.max(...boxes.map((box) => box[2]));
+  const y2 = Math.max(...boxes.map((box) => box[3]));
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  const s = Math.min(
+    5,
+    (W * 0.42) / Math.max(x2 - x1, 1),
+    (H * 0.42) / Math.max(y2 - y1, 1),
+  );
+  return { s, tx: W / 2 - cx * s, ty: H / 2 - cy * s, cx, cy };
+}
+
+export interface KepriMapLabel {
+  id: string;
+  name: string;
+  above?: boolean;
+  left: string;
+  top: string;
+}
+
+export function kepriMapLabels(
+  selected: KepriRegionId[],
+  view: KepriMapFrame,
+): KepriMapLabel[] {
+  const { w: W, h: H } = KEPRI_VIEWBOX;
+  const place = (x: number, y: number) => ({
+    left: `${((x * view.s + view.tx) / W) * 100}%`,
+    top: `${((y * view.s + view.ty) / H) * 100}%`,
+  });
+  const whole = selected.length === KEPRI_ALL_REGION_IDS.length;
+  const labels: KepriMapLabel[] = [];
+  if (whole) {
+    for (const region of KEPRI_REGIONS) {
+      if (KEPRI_CLUSTER.includes(region.id)) continue;
+      labels.push({
+        id: region.id,
+        name: region.name,
+        ...place((region.focus[0] + region.focus[2]) / 2, region.focus[3]),
+      });
+    }
+    const clusterBoxes = KEPRI_REGIONS.filter((region) =>
+      KEPRI_CLUSTER.includes(region.id),
+    ).map((region) => region.focus);
+    const x =
+      (Math.min(...clusterBoxes.map((box) => box[0])) +
+        Math.max(...clusterBoxes.map((box) => box[2]))) /
+      2;
+    const y = Math.min(...clusterBoxes.map((box) => box[1]));
+    labels.push({
+      id: "cluster",
+      name: "Batam · Bintan · Tanjungpinang",
+      above: true,
+      ...place(x, y),
+    });
+  } else {
+    const names = KEPRI_REGIONS.filter((region) =>
+      selected.includes(region.id),
+    );
+    const boxes = names.map((region) => region.focus);
+    const x =
+      (Math.min(...boxes.map((box) => box[0])) +
+        Math.max(...boxes.map((box) => box[2]))) /
+      2;
+    const y = Math.max(...boxes.map((box) => box[3]));
+    labels.push({
+      id: "sel",
+      name: names.map((region) => region.name).join(" · "),
+      ...place(x, y),
+    });
+  }
+  return labels;
+}

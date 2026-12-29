@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+:root {
+  --font-inter:
+    "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-playfair:
+    "Playfair Display Variable", "Playfair Display", Georgia, "Times New Roman",
+    serif;
+}
+
+@theme {
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #ffffff;
+  color: #1a1a1a;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes motto-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.motto-track {
+  animation: motto-scroll 48s linear infinite;
+}
+
+@keyframes map-ping {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.map-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(242, 199, 150, 0.8);
+  animation: map-ping 2.4s ease-out infinite;
+}
+
+/* Hero photo columns (src/components/HeroSection.astro). */
+.mosaic {
+  transform: rotate(-6deg) translate(var(--px, 0px), var(--py, 0px));
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  .mosaic {
+    transform: rotate(-7deg) translate(var(--px, 0px), var(--py, 0px));
+  }
+  .mosaic:hover .mosaic-up,
+  .mosaic:hover .mosaic-down {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes mosaic-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes mosaic-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.mosaic-up {
+  animation: mosaic-up 46s linear infinite;
+}
+
+.mosaic-down {
+  animation: mosaic-down 52s linear infinite;
+}
+
+/* Chinese text: Noto Serif SC where installed, then system CJK serifs. */
+.font-zh {
+  font-family:
+    "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+}
+
+/* Runs from first paint, so the hero text never flashes visible-then-hidden. */
+.hero-content {
+  animation: hero-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+/* Scroll reveal (see src/scripts/reveal.ts). Only elements below the fold get
+   .reveal-pending, and only after JavaScript runs. */
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-pending.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-content,
+  .motto-track,
+  .map-ping::after,
+  .mosaic-up,
+  .mosaic-down {
+    animation: none;
+  }
+
+  .reveal-pending {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.article-lede {
+  font-size: 1.125rem;
+  line-height: 1.75;
+  font-weight: 500;
+  color: #111111;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .article-lede {
+    font-size: 1.25rem;
+  }
+}
+
+.article-body {
+  font-size: 1rem;
+  line-height: 1.875;
+  color: #1a1a1a;
+}
+
+@media (min-width: 768px) {
+  .article-body {
+    font-size: 1.05rem;
+  }
+}
+
+.article-body p {
+  margin-bottom: 1.25rem;
+}
+
+.article-body h1,
+.article-body h2,
+.article-body h3,
+.article-body h4,
+.article-body h5,
+.article-body h6 {
+  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
+  color: #111111;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 0 0 1.25rem 1.25rem;
+}
+
+.article-body ul {
+  list-style: disc;
+}
+
+.article-body ol {
+  list-style: decimal;
+}
+
+.article-body li {
+  margin-bottom: 0.25rem;
+}
+
+.article-body a {
+  color: #a42a28;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article-body blockquote {
+  border-left: 4px solid #a42a28;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  margin: 1.5rem 0;
+  color: #444444;
+  font-style: italic;
+}
+
+.article-body pre {
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+  margin: 0 0 1.25rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.article-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  background: #f5f5f5;
+  padding: 0.15em 0.35em;
+  border-radius: 0.25rem;
+}
+
+.article-body pre code {
+  background: none;
+  padding: 0;
+}
+
+.article-body hr {
+  border: none;
+  border-top: 1px solid #e5e5e5;
+  margin: 2rem 0;
+}
+
+.article-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+}
+
+.article-body th,
+.article-body td {
+  border: 1px solid #e5e5e5;
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.article-body th {
+  font-weight: 700;
+  background: #fafafa;
+}
+
+.article-body iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+  border-radius: 0.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.article-img-wrap {
+  margin: 1.5rem auto;
+}
+
+.article-img-wrap img {
+  width: 100%;
+  height: auto;
+}
+
+.article-img-wrap.img-m {
+  max-width: 75%;
+}
+
+.article-img-wrap.img-s {
+  max-width: 55%;
+}
+
+@media (max-width: 640px) {
+  .article-img-wrap.img-m,
+  .article-img-wrap.img-s {
+    max-width: 100%;
+  }
+}

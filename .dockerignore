@@ -1,7 +1,8 @@
 node_modules
-.pnpm-store
 dist
-.next
+.astro
+.wrangler
+.superpowers
 .git
 .gitignore
 *.swp
@@ -14,9 +15,7 @@ deploy
 .prettierrc
 .repomixignore
 .pre-commit-config.yaml
-components.json
 eslint.config.mjs
-next-env.d.ts
 tsconfig.tsbuildinfo
 tests
 playwright.config.ts

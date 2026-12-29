@@ -1,0 +1,220 @@
+---
+import { Icon } from "astro-icon/components";
+
+import SectionHeading from "@/components/SectionHeading.astro";
+import { branches } from "@/lib/data";
+import {
+  KEPRI_ALL_REGION_IDS,
+  KEPRI_REGIONS,
+  KEPRI_VIEWBOX,
+  type KepriMapLabel,
+  kepriMapFrame,
+  kepriMapLabels,
+  kepriRegionsForBranch,
+} from "@/lib/kepri-map";
+
+interface Props {
+  index?: string;
+}
+
+const { index = "04" } = Astro.props;
+
+const ALL = KEPRI_ALL_REGION_IDS;
+const { w: W, h: H } = KEPRI_VIEWBOX;
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+const active = 0;
+const selected = kepriRegionsForBranch(branches[active]?.name ?? "");
+const view = kepriMapFrame(selected);
+const whole = selected.length === ALL.length;
+const labels = kepriMapLabels(selected, view);
+
+const pingLeft = `${((view.cx * view.s + view.tx) / W) * 100}%`;
+const pingTop = `${((view.cy * view.s + view.ty) / H) * 100}%`;
+
+const branchMobileLabel = (name: string) =>
+  name.replace(/^INTI\s+/, "").replace(" & Kab. ", " & ");
+
+const labelClass = (label: KepriMapLabel): string => {
+  const left = parseFloat(label.left);
+  const align =
+    left < 22
+      ? "translate-x-[-12px]"
+      : left > 78
+        ? "-translate-x-[calc(100%-12px)]"
+        : "-translate-x-1/2";
+  return `absolute ${align} ${label.above ? "-translate-y-full -mt-2" : "mt-2"} whitespace-nowrap font-sans text-[9.5px] sm:text-xs tracking-[0.08em] sm:tracking-[0.1em] uppercase text-white/85 pointer-events-none transition-[left,top] duration-[1100ms] ease-[cubic-bezier(.65,0,.35,1)]`;
+};
+---
+
+<section
+  id="jaringan"
+  data-jaringan
+  class="bg-[#FAF6EF] px-4 md:px-8 py-16 md:py-32"
+>
+  <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] gap-8 lg:gap-16 items-center">
+    <div class="min-w-0">
+      <SectionHeading index={index} label="Jaringan">
+        {branches.length} cabang di seluruh{" "}
+        <span class="italic text-[#A42A28]">Kepulauan Riau</span>.
+      </SectionHeading>
+
+      <div class="lg:hidden mt-6 flex flex-wrap gap-2">
+        {branches.map((branch, i) => {
+          const on = i === active;
+          return (
+            <button
+              type="button"
+              data-jaringan-branch={i}
+              data-branch-variant="mobile"
+              aria-pressed={on ? "true" : "false"}
+              class={`px-3.5 py-2.5 font-sans text-[13.5px] leading-tight text-left font-medium border transition-colors ${on ? "bg-[#A42A28] border-[#A42A28] text-white" : "bg-white border-[#E5DBCD] text-[#1C1714]"}`}
+            >
+              {branchMobileLabel(branch.name)}
+            </button>
+          );
+        })}
+      </div>
+
+      <ul class="hidden lg:flex mt-9 flex-col gap-2">
+        {branches.map((branch, i) => {
+          const on = i === active;
+          return (
+            <li>
+              <button
+                type="button"
+                data-jaringan-branch={i}
+                data-branch-variant="desktop"
+                aria-pressed={on ? "true" : "false"}
+                class={`w-full flex items-center justify-between gap-4 px-5 py-3.5 text-left border transition-colors ${on ? "bg-white border-[#A42A28]" : "border-[#E5DBCD] hover:bg-white/60"}`}
+              >
+                <span class="flex items-center gap-3.5 min-w-0">
+                  <span class="font-serif italic text-[13px] text-[#8F6440] w-5 flex-shrink-0">
+                    {pad2(i + 1)}
+                  </span>
+                  <span class="font-sans text-[15px] font-semibold text-[#1C1714]">
+                    {branch.name}
+                  </span>
+                </span>
+                <span class="font-sans text-[13px] text-[#6B6B6B] text-right">
+                  {branch.region}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+
+    <figure class="min-w-0 m-0">
+      <div
+        data-jaringan-map
+        class="relative aspect-square overflow-hidden bg-[#120D0C] select-none"
+      >
+        <div
+          aria-hidden="true"
+          class="absolute inset-0 bg-[radial-gradient(rgba(232,179,124,0.13)_1px,transparent_1px)] [background-size:20px_20px]"
+        ></div>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="xMidYMid meet"
+          class="absolute inset-0 w-full h-full"
+          role="img"
+          aria-label={`Peta Kepulauan Riau, menyorot wilayah ${branches[active]?.name}`}
+        >
+          <g
+            data-jaringan-zoom
+            class="transition-transform duration-[1100ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none"
+            style={`transform: translate(${view.tx}px, ${view.ty}px) scale(${view.s})`}
+          >
+            {KEPRI_REGIONS.map((region) => {
+              const on = selected.includes(region.id);
+              return (
+                <path
+                  d={region.d}
+                  vector-effect="non-scaling-stroke"
+                  data-region-id={region.id}
+                  class={`cursor-pointer transition-[fill,stroke,opacity] duration-500 ${on ? "fill-[#C4282A] stroke-[#F2C796] [filter:drop-shadow(0_0_10px_rgba(224,57,58,0.65))]" : "fill-[#2E211C] stroke-[#E8B37C]/35 hover:fill-[#4A3229]"}`}
+                  stroke-width={on ? 1.2 : 0.8}
+                />
+              );
+            })}
+          </g>
+        </svg>
+
+        <span
+          aria-hidden="true"
+          data-jaringan-ping
+          class="map-ping absolute w-24 h-24 -ml-12 -mt-12 rounded-full border border-[#F2C796]/70 pointer-events-none transition-[left,top] duration-[1100ms] ease-[cubic-bezier(.65,0,.35,1)]"
+          style={`left: ${pingLeft}; top: ${pingTop}; opacity: ${whole ? 0 : 1}`}
+        ></span>
+
+        {labels.map((label) => (
+          <span
+            data-jaringan-label
+            aria-hidden="true"
+            class={labelClass(label)}
+            style={`left: ${label.left}; top: ${label.top}`}
+          >
+            {label.name}
+          </span>
+        ))}
+
+        <button
+          type="button"
+          data-jaringan-reset
+          hidden={whole}
+          class="absolute right-3 top-3 sm:right-4 sm:top-4 inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur px-3 py-2 font-sans text-xs font-medium text-white transition-colors"
+        >
+          <Icon
+            name="lucide:maximize-2"
+            size={13}
+            is:inline
+            aria-hidden="true"
+          />
+          Seluruh Kepri
+        </button>
+
+        <div class="hidden sm:block absolute left-6 top-6 right-40 pointer-events-none">
+          <p class="text-white">
+            <span class="block font-sans text-[10.5px] tracking-[0.2em] uppercase text-[#D9A56F]">
+              Cabang terpilih
+            </span>
+            <span
+              data-jaringan-selected-name
+              class="block mt-1 font-serif text-lg sm:text-2xl font-bold"
+            >
+              {branches[active]?.name}
+            </span>
+            <span
+              data-jaringan-selected-region
+              class="block mt-0.5 font-sans text-xs sm:text-sm text-white/70"
+            >
+              {branches[active]?.region}
+            </span>
+          </p>
+        </div>
+      </div>
+      <p class="sr-only" aria-live="polite" data-jaringan-live>
+        Cabang terpilih: {branches[active]?.name}
+      </p>
+      <p class="sm:hidden mt-3 font-serif text-lg font-bold text-[#1C1714]">
+        <span data-jaringan-mobile-name>{branches[active]?.name}</span>
+        <span
+          data-jaringan-mobile-region
+          class="ml-2 font-sans text-sm font-normal text-[#6B6B6B]"
+        >
+          {branches[active]?.region}
+        </span>
+      </p>
+      <figcaption class="mt-2 sm:mt-3 font-sans text-xs text-[#6B6B6B]">
+        Batas wilayah kabupaten/kota disederhanakan dari data GADM. Ilustrasi,
+        bukan peta resmi.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  import "@/scripts/jaringan";
+</script>

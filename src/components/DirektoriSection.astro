@@ -1,0 +1,166 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import type { Business } from "@/types";
+
+interface Props {
+  initialItems?: Business[];
+}
+
+const { initialItems = [] } = Astro.props;
+
+const businesses = [...initialItems]
+  .sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999))
+  .slice(0, 3);
+---
+
+{businesses.length > 0 && (
+  <section class="py-20 md:py-32 bg-[#FAF6EF]">
+    <div class="max-w-5xl mx-auto px-4 md:px-8">
+      <div
+        class="flex items-end justify-between mb-12 direktori-reveal"
+        data-reveal
+      >
+        <div>
+          <p class="text-[#8F6440] font-sans text-sm tracking-[0.3em] uppercase mb-3">
+            Direktori Bisnis
+          </p>
+          <h2 class="font-serif text-3xl md:text-4xl font-bold text-[#1A1A1A]">
+            Bisnis Komunitas
+          </h2>
+        </div>
+        <a
+          href="/direktori/"
+          class="hidden md:inline-flex items-center gap-2 text-[#A42A28] font-sans text-sm font-medium hover:gap-3 transition-all"
+        >
+          Lihat Semua{" "}
+          <Icon
+            name="lucide:arrow-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+
+      <div class="space-y-4">
+        {businesses.map((biz) => {
+          const photo = biz.banner || biz.image;
+          return (
+            <a
+              href="/direktori/"
+              class="direktori-reveal group bg-white border border-[#E5E5E5] hover:shadow-lg transition-shadow flex flex-col sm:flex-row overflow-hidden"
+              data-reveal
+            >
+              <div class="relative sm:w-52 md:w-60 flex-shrink-0 aspect-[16/9] sm:aspect-auto sm:min-h-[120px] bg-[#F7F7F7] overflow-hidden">
+                {photo ? (
+                  <MediaImage
+                    src={photo}
+                    alt={`Foto ${biz.name}`}
+                    class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    sizes="(max-width: 768px) 100vw, 240px"
+                  />
+                ) : (
+                  <div class="absolute inset-0 flex items-center justify-center">
+                    <Icon
+                      name="lucide:store"
+                      size={28}
+                      is:inline
+                      aria-hidden="true"
+                      class="text-[#DDDDDD]"
+                    />
+                  </div>
+                )}
+                <div class="hidden sm:block absolute inset-0 bg-gradient-to-r from-transparent from-45% to-white" />
+                <div class="sm:hidden absolute inset-0 bg-gradient-to-b from-transparent from-55% to-white" />
+              </div>
+
+              <div class="flex-1 min-w-0 px-4 py-3 md:px-5 flex flex-col">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3 class="font-serif text-lg md:text-xl font-semibold text-[#1A1A1A] leading-snug group-hover:text-[#A42A28] transition-colors">
+                    {biz.name}
+                  </h3>
+                  {(biz.sort_order ?? 999) < 999 && (
+                    <span class="bg-[#C8956C]/15 text-[#8F6440] font-sans text-[10px] tracking-wider uppercase px-2 py-0.5 font-medium">
+                      Unggulan
+                    </span>
+                  )}
+                </div>
+                <p class="font-sans text-xs text-[#6B6B6B] mt-1 flex items-center gap-x-2">
+                  <span class="text-[#A42A28]">{biz.category}</span>
+                  {biz.location && (
+                    <>
+                      <span class="w-1 h-1 bg-[#DDDDDD] rounded-full" />
+                      <span class="flex items-center gap-1">
+                        <Icon
+                          name="lucide:map-pin"
+                          size={11}
+                          is:inline
+                          aria-hidden="true"
+                          class="text-[#8F6440]"
+                        />{" "}
+                        {biz.location}
+                      </span>
+                    </>
+                  )}
+                  {biz.owner && (
+                    <>
+                      <span class="w-1 h-1 bg-[#DDDDDD] rounded-full" />
+                      <span class="flex items-center gap-1">
+                        <Icon
+                          name="lucide:user"
+                          size={11}
+                          is:inline
+                          aria-hidden="true"
+                        />{" "}
+                        {biz.owner}
+                      </span>
+                    </>
+                  )}
+                </p>
+                <p class="mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-1">
+                  {biz.description}
+                </p>
+                <p class="mt-auto pt-2">
+                  {biz.contacts?.website && (
+                    <span class="inline-flex items-center gap-1.5 text-[#A42A28] font-sans text-xs font-semibold underline-offset-4 group-hover:underline">
+                      <Icon
+                        name="lucide:globe"
+                        size={13}
+                        is:inline
+                        aria-hidden="true"
+                      />{" "}
+                      Kunjungi Website{" "}
+                      <Icon
+                        name="lucide:arrow-right"
+                        size={12}
+                        is:inline
+                        aria-hidden="true"
+                      />
+                    </span>
+                  )}
+                </p>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="mt-8 text-center md:hidden">
+        <a
+          href="/direktori/"
+          class="inline-flex items-center gap-2 text-[#A42A28] font-sans text-sm font-medium"
+        >
+          Lihat Semua Bisnis{" "}
+          <Icon
+            name="lucide:arrow-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+    </div>
+  </section>
+)}

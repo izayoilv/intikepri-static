@@ -1,0 +1,113 @@
+---
+import { Icon } from "astro-icon/components";
+
+import MediaImage from "@/components/MediaImage.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import { formatDateID } from "@/lib/format";
+import type { NewsSummary } from "@/types";
+
+interface Props {
+  initialItems?: NewsSummary[];
+}
+
+const { initialItems = [] } = Astro.props;
+const kicker = (item: NewsSummary): string =>
+  [item.location, item.organization].filter(Boolean).join(" · ");
+const [featured, ...rest] = initialItems;
+const side = rest.slice(0, 3);
+---
+
+{featured && (
+  <section class="bg-white px-4 md:px-8 py-16 md:py-32">
+    <div class="max-w-7xl mx-auto">
+      <div
+        class="news-reveal flex flex-wrap items-end justify-between gap-4 mb-8 md:mb-12 pb-5 md:pb-6 border-b border-[#1C1714]"
+        data-reveal
+      >
+        <SectionHeading
+          index="02"
+          label="Berita Terbaru"
+          title="Kabar dari kegiatan kami"
+        />
+        <a
+          href="/berita/"
+          class="inline-flex items-center gap-2.5 font-sans text-[15px] font-semibold text-[#A42A28] hover:gap-3.5 hover:text-[#7E1F1D] transition-all"
+        >
+          Semua berita{" "}
+          <Icon
+            name="lucide:arrow-right"
+            size={16}
+            is:inline
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-10">
+        <a
+          href={`/berita/${featured.slug}/`}
+          class="news-reveal group flex flex-col min-w-0"
+          data-reveal
+        >
+          <div class="relative aspect-[16/10] overflow-hidden bg-[#EEE7DD]">
+            <MediaImage
+              src={featured.image}
+              alt={featured.title}
+              class="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.06]"
+              sizes="(max-width: 1024px) 100vw, 58vw"
+            />
+            {kicker(featured) && (
+              <span class="absolute left-5 top-5 bg-[#A42A28] text-white font-sans text-[11px] font-bold tracking-[0.16em] uppercase px-2.5 py-1.5">
+                {kicker(featured)}
+              </span>
+            )}
+          </div>
+          <h3 class="mt-5 md:mt-6 font-serif text-[1.5rem] md:text-[2.15rem] leading-[1.15] font-bold text-[#1C1714] group-hover:text-[#A42A28] transition-colors text-balance">
+            {featured.title}
+          </h3>
+          {featured.excerpt && (
+            <p class="mt-3.5 font-sans text-base leading-[1.7] text-[#4A423C] line-clamp-3">
+              {featured.excerpt}
+            </p>
+          )}
+          <p class="mt-4 font-sans text-[13px] text-[#6B6B6B]">
+            <time datetime={featured.date}>{formatDateID(featured.date)}</time>
+            {featured.author && <span> · {featured.author}</span>}
+          </p>
+        </a>
+
+        <div class="flex flex-col min-w-0">
+          {side.map((item) => (
+            <a
+              href={`/berita/${item.slug}/`}
+              class="news-reveal group flex gap-5 py-5 first:pt-0 lg:first:pt-5 border-b border-[#E8E0D5]"
+              data-reveal
+            >
+              <div class="relative flex-shrink-0 w-28 sm:w-[132px] aspect-[4/3] overflow-hidden bg-[#EEE7DD]">
+                <MediaImage
+                  src={item.image}
+                  alt=""
+                  class="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.06]"
+                  sizes="132px"
+                />
+              </div>
+              <div class="min-w-0">
+                {kicker(item) && (
+                  <p class="font-sans text-[11px] font-bold tracking-[0.16em] uppercase text-[#A42A28]">
+                    {kicker(item)}
+                  </p>
+                )}
+                <h3 class="mt-2 font-serif text-[17px] sm:text-lg leading-snug font-bold text-[#1C1714] line-clamp-3 group-hover:text-[#A42A28] transition-colors">
+                  {item.title}
+                </h3>
+                <p class="mt-2.5 font-sans text-[12.5px] text-[#6B6B6B]">
+                  <time datetime={item.date}>{formatDateID(item.date)}</time>
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+)}

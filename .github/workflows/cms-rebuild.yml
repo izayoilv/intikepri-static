@@ -41,13 +41,19 @@ jobs:
 
       - run: bun run test:fetch
 
+      - run: bun run test:unit
+
+      - run: bun run lint
+
+      - run: bun run typecheck
+
       - name: Fetch CMS data
         run: |
           set -eu
           base="${CMS_BASE_URL:-https://intikepri-cms-staging.izayoilv.workers.dev}"
           base="${base%/}"
           API_BASE="$base/api" sh scripts/fetch-cms-data.sh
-          for f in news gallery business agenda document video; do
+          for f in news gallery business agenda document video redirects; do
             test -s "src/data/$f.json"
           done
 

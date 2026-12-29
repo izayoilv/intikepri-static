@@ -1,0 +1,52 @@
+---
+import BaseLayout from "@/components/BaseLayout.astro";
+import BeritaList from "@/components/BeritaList.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import { getNews, toNewsSummary } from "@/lib/content";
+import { locations, organizations } from "@/lib/data";
+import {
+  isNewsPageNoindex,
+  newsPaginationPages,
+  newsTotalPages,
+} from "@/lib/news-routes";
+import { buildPageMeta } from "@/lib/seo";
+
+export function getStaticPaths() {
+  const newsCount = getNews().length;
+  return newsPaginationPages(newsCount).map((page) => ({
+    params: { page: String(page) },
+  }));
+}
+
+const pageNumber = Number(Astro.params.page ?? "2");
+const newsCount = getNews().length;
+const totalPages = newsTotalPages(newsCount);
+
+const meta = buildPageMeta({
+  title: `Berita & Kegiatan — Halaman ${pageNumber}`,
+  description: `Arsip berita kegiatan INTI Kepulauan Riau, halaman ${pageNumber}.`,
+  path: `/berita/halaman/${pageNumber}/`,
+  noindex: isNewsPageNoindex(pageNumber, totalPages),
+});
+
+const items = getNews().map((news) => toNewsSummary(news));
+---
+
+<BaseLayout meta={meta}>
+  <main>
+    <div class="pt-16">
+      <Breadcrumb
+        items={[
+          { label: "Berita", to: "/berita/" },
+          { label: `Halaman ${pageNumber}` },
+        ]}
+      />
+      <BeritaList
+        items={items}
+        initialPage={pageNumber}
+        locations={locations}
+        organizations={organizations}
+      />
+    </div>
+  </main>
+</BaseLayout>

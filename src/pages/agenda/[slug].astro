@@ -1,0 +1,68 @@
+---
+import AgendaDetail from "@/components/AgendaDetail.astro";
+import BaseLayout from "@/components/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import {
+  agendaDescription,
+  agendaDetailPaths,
+  agendaEventLd,
+} from "@/lib/agenda-detail";
+import { getAgenda } from "@/lib/content";
+import { buildPageMeta } from "@/lib/seo";
+
+const DEFAULT_DESCRIPTION =
+  "Perhimpunan Indonesia Tionghoa (INTI) Provinsi Kepulauan Riau - Tulus memberi, ikhlas mengabdi.";
+
+export function getStaticPaths() {
+  return agendaDetailPaths(getAgenda().map((event) => event.slug)).map(
+    ({ slug }) => ({ params: { slug } }),
+  );
+}
+
+const slug = Astro.params.slug ?? "";
+const items = getAgenda();
+const event = items.find((item) => item.slug === slug) ?? null;
+
+const meta = event
+  ? buildPageMeta({
+      title: event.title,
+      description: agendaDescription(event),
+      path: `/agenda/${event.slug}/`,
+      image: event.image || null,
+    })
+  : buildPageMeta({
+      title: "Agenda tidak ditemukan",
+      description: DEFAULT_DESCRIPTION,
+      path: `/agenda/${slug}/`,
+      noindex: true,
+    });
+---
+
+{event ? (
+  <BaseLayout meta={meta} jsonLd={agendaEventLd(event)}>
+    <main>
+      <div class="pt-16 bg-[#F7F7F7]">
+        <Breadcrumb
+          width="max-w-4xl"
+          items={[{ label: "Agenda", to: "/agenda/" }, { label: event.title }]}
+        />
+        <AgendaDetail event={event} all={items} />
+      </div>
+    </main>
+  </BaseLayout>
+) : (
+  <BaseLayout meta={meta} noindex canonical={false} useDefaultSocialMetadata>
+    <main>
+      <div class="pt-16 bg-[#F7F7F7]">
+        <Breadcrumb
+          width="max-w-4xl"
+          items={[
+            { label: "Agenda", to: "/agenda/" },
+            { label: "Tidak ditemukan" },
+          ]}
+        />
+        <AgendaDetail event={null} all={items} />
+      </div>
+    </main>
+  </BaseLayout>
+)}

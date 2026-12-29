@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: externalURL
     ? undefined
     : {
-        command: "pnpm build && node tests/e2e/serve-dist.mjs",
+        command: "bun run build && node tests/e2e/serve-dist.mjs",
         url: `${LOCAL_URL}/health`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
