@@ -2,7 +2,7 @@ import Fuse from "fuse.js";
 
 import { CONTACT, SITE_URL } from "@/lib/site";
 import { absoluteUrl, safeHttpUrl } from "@/lib/url";
-import type { Business, BusinessContacts } from "@/types";
+import type { Business, BusinessContacts, BusinessContactValue } from "@/types";
 
 export const BUSINESS_PAGE_SIZE = 6;
 export const BUSINESS_ALL = "Semua";
@@ -40,11 +40,22 @@ function nonEmptyString(value: unknown): string | undefined {
 function sanitizeContacts(value: unknown): BusinessContacts | undefined {
   const record = asRecord(value);
   if (!record) return undefined;
-  const contacts: Record<string, string> = {};
+  const contacts: Record<string, BusinessContactValue> = {};
   for (const key of CONTACT_KEYS) {
     const entry = record[key];
-    if (typeof entry === "string" && entry.length > 0) {
-      contacts[key] = entry;
+    if (typeof entry === "string") {
+      if (entry.length > 0) contacts[key] = entry;
+      continue;
+    }
+    if (Array.isArray(entry)) {
+      const values = entry.filter(
+        (item): item is string => typeof item === "string" && item.length > 0,
+      );
+      if (values.length === 1) {
+        contacts[key] = values[0]!;
+      } else if (values.length > 1) {
+        contacts[key] = values;
+      }
     }
   }
   return Object.keys(contacts).length > 0
@@ -234,6 +245,37 @@ export function businessHandle(value: string): string {
 
 export type ContactPlatformKey = keyof BusinessContacts;
 
+export function contactValues(
+  contacts: BusinessContacts | undefined,
+  key: ContactPlatformKey,
+): string[] {
+  const value = contacts?.[key];
+  if (typeof value === "string") return value.length > 0 ? [value] : [];
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry): entry is string => typeof entry === "string" && entry.length > 0,
+  );
+}
+
+export function firstContactValue(
+  contacts: BusinessContacts | undefined,
+  key: ContactPlatformKey,
+): string | undefined {
+  return contactValues(contacts, key)[0];
+}
+
+export function contactEntries(
+  contacts: BusinessContacts | undefined,
+): Array<{ key: ContactPlatformKey; value: string }> {
+  const entries: Array<{ key: ContactPlatformKey; value: string }> = [];
+  for (const platform of CONTACT_PLATFORMS) {
+    for (const value of contactValues(contacts, platform.key)) {
+      entries.push({ key: platform.key, value });
+    }
+  }
+  return entries;
+}
+
 export interface ContactPlatform {
   key: ContactPlatformKey;
   label: string;
@@ -366,7 +408,7 @@ export interface BusinessListItemLd {
   item: {
     "@type": "LocalBusiness";
     name: string;
-    description: string;
+    description?: string;
     image?: string;
     telephone?: string;
     url?: string;
@@ -399,18 +441,21 @@ export function businessItemListLd(
     url: `${SITE_URL}/direktori/`,
     itemListElement: items.map((business, index) => {
       const image = business.banner || business.image;
-      const website = safeHttpUrl(business.contacts?.website);
+      const website = safeHttpUrl(
+        firstContactValue(business.contacts, "website"),
+      );
+      const phone = firstContactValue(business.contacts, "phone");
       return {
         "@type": "ListItem",
         position: index + 1,
         item: {
           "@type": "LocalBusiness",
           name: business.name,
-          description: business.description,
-          ...(image ? { image: absoluteUrl(SITE_URL, image) } : {}),
-          ...(business.contacts?.phone
-            ? { telephone: business.contacts.phone }
+          ...(business.description
+            ? { description: business.description }
             : {}),
+          ...(image ? { image: absoluteUrl(SITE_URL, image) } : {}),
+          ...(phone ? { telephone: phone } : {}),
           ...(website ? { url: website } : {}),
           address: {
             "@type": "PostalAddress",

@@ -67,20 +67,22 @@ export interface GalleryPhoto {
   image: string;
 }
 
+export type BusinessContactValue = string | string[];
+
 export interface BusinessContacts {
-  phone?: string;
-  whatsapp?: string;
-  telegram?: string;
-  email?: string;
-  website?: string;
-  instagram?: string;
-  facebook?: string;
-  tiktok?: string;
-  x?: string;
-  threads?: string;
-  shopee?: string;
-  line?: string;
-  googlemaps?: string;
+  phone?: BusinessContactValue;
+  whatsapp?: BusinessContactValue;
+  telegram?: BusinessContactValue;
+  email?: BusinessContactValue;
+  website?: BusinessContactValue;
+  instagram?: BusinessContactValue;
+  facebook?: BusinessContactValue;
+  tiktok?: BusinessContactValue;
+  x?: BusinessContactValue;
+  threads?: BusinessContactValue;
+  shopee?: BusinessContactValue;
+  line?: BusinessContactValue;
+  googlemaps?: BusinessContactValue;
 }
 
 export interface Business {

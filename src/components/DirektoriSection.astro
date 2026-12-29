@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 
 import MediaImage from "@/components/MediaImage.astro";
+import { firstContactValue } from "@/lib/business";
 import type { Business } from "@/types";
 
 interface Props {
@@ -119,11 +120,13 @@ const businesses = [...initialItems]
                     </>
                   )}
                 </p>
-                <p class="mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-1">
-                  {biz.description}
-                </p>
+                {biz.description && (
+                  <p class="mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-1">
+                    {biz.description}
+                  </p>
+                )}
                 <p class="mt-auto pt-2">
-                  {biz.contacts?.website && (
+                  {firstContactValue(biz.contacts, "website") && (
                     <span class="inline-flex items-center gap-1.5 text-[#A42A28] font-sans text-xs font-semibold underline-offset-4 group-hover:underline">
                       <Icon
                         name="lucide:globe"

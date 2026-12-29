@@ -10,6 +10,7 @@ import {
   businessPhoto,
   businessRegistrationHref,
   computeBusinessList,
+  firstContactValue,
   isFeaturedBusiness,
   parseBusinesses,
 } from "@/lib/business";
@@ -160,7 +161,9 @@ const payload = { items, pageSize: BUSINESS_PAGE_SIZE, registerHref };
         <div class="space-y-4">
           {initial.items.map((biz, index) => {
             const photo = businessPhoto(biz);
-            const website = safeHttpUrl(biz.contacts?.website);
+            const website = safeHttpUrl(
+              firstContactValue(biz.contacts, "website"),
+            );
             return (
               <div
                 role="button"
@@ -236,9 +239,11 @@ const payload = { items, pageSize: BUSINESS_PAGE_SIZE, registerHref };
                       </>
                     )}
                   </p>
-                  <p class="mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-2">
-                    {biz.description}
-                  </p>
+                  {biz.description && (
+                    <p class="mt-1.5 font-sans text-sm text-[#666666] leading-relaxed line-clamp-2">
+                      {biz.description}
+                    </p>
+                  )}
                   {biz.products_services && (
                     <p class="mt-1 font-sans text-xs text-[#666666] leading-relaxed line-clamp-1">
                       <span class="text-[#8F6440] font-medium">

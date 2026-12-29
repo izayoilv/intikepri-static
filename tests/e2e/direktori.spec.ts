@@ -21,13 +21,34 @@ interface RawBusiness {
   owner?: string;
   location: string;
   address?: string;
-  contacts?: Record<string, string | undefined>;
+  contacts?: Record<string, string | string[] | undefined>;
   image?: string;
   banner?: string;
   photos?: string[];
   is_featured?: boolean;
   sort_order?: number;
   since?: string;
+}
+
+type RawContacts = NonNullable<RawBusiness["contacts"]>;
+
+function contactValues(
+  contacts: RawContacts | undefined,
+  key: string,
+): string[] {
+  const value = contacts?.[key];
+  if (typeof value === "string") return value.length > 0 ? [value] : [];
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry): entry is string => typeof entry === "string" && entry.length > 0,
+  );
+}
+
+function firstContactValue(
+  contacts: RawContacts | undefined,
+  key: string,
+): string | undefined {
+  return contactValues(contacts, key)[0];
 }
 
 function readRawBusinesses(): RawBusiness[] {
@@ -78,16 +99,17 @@ function expectedItemListLd() {
     url: `${SITE_URL}/direktori/`,
     itemListElement: rawBusinesses.map((b, index) => {
       const image = b.banner || b.image;
-      const website = safeHttp(b.contacts?.website);
+      const website = safeHttp(firstContactValue(b.contacts, "website"));
+      const phone = firstContactValue(b.contacts, "phone");
       return {
         "@type": "ListItem",
         position: index + 1,
         item: {
           "@type": "LocalBusiness",
           name: b.name,
-          description: b.description,
+          ...(b.description ? { description: b.description } : {}),
           ...(image ? { image: absolute(image) } : {}),
-          ...(b.contacts?.phone ? { telephone: b.contacts.phone } : {}),
+          ...(phone ? { telephone: phone } : {}),
           ...(website ? { url: website } : {}),
           address: {
             "@type": "PostalAddress",
@@ -472,7 +494,9 @@ test.describe("business directory page", () => {
     await expect(
       dialog.getByRole("heading", { level: 2, name: target.name }),
     ).toBeVisible();
-    await expect(dialog).toContainText(target.description);
+    if (target.description) {
+      await expect(dialog).toContainText(target.description);
+    }
     if (target.products_services) {
       await expect(dialog).toContainText(target.products_services);
     }
@@ -511,29 +535,42 @@ test.describe("business directory page", () => {
       expect(/^(?:https?:|mailto:|tel:)/.test(href)).toBe(true);
     }
     expect(hrefs.some((href) => href.startsWith("javascript:"))).toBe(false);
-    if (target.contacts?.phone) {
-      await expect(dialog.locator('a[href^="tel:"]')).toHaveCount(1);
+    const phones = contactValues(target.contacts, "phone");
+    if (phones.length > 0) {
+      await expect(dialog.locator('a[href^="tel:"]')).toHaveCount(
+        phones.length,
+      );
       const tel =
-        (await dialog.locator('a[href^="tel:"]').getAttribute("href")) ?? "";
+        (await dialog
+          .locator('a[href^="tel:"]')
+          .first()
+          .getAttribute("href")) ?? "";
       expect(tel).toMatch(/^tel:\+?[0-9]+$/);
-    } else if (!target.contacts?.phone) {
+    } else {
       await expect(dialog.locator('a[href^="tel:"]')).toHaveCount(0);
     }
-    if (target.contacts?.whatsapp) {
-      const digits = target.contacts.whatsapp
-        .replace(/\D/g, "")
-        .replace(/^0/, "62");
-      await expect(
-        dialog.locator(`a[href="https://wa.me/${digits}"]`),
-      ).toBeVisible();
-    }
-    if (target.contacts?.website) {
-      const safe = /^(https?:)\/\//i.test(target.contacts.website.trim());
-      await expect(
-        dialog.locator('a:has-text("Kunjungi Website")'),
-      ).toHaveCount(safe ? 1 : 0);
-    }
-    if (target.contacts?.shopee === "javascript:alert(1)") {
+    const whatsapps = contactValues(target.contacts, "whatsapp");
+    const expectedWhatsappLinks = whatsapps
+      .map((value) => value.replace(/\D/g, "").replace(/^0/, "62"))
+      .filter((digits) => digits.length > 0)
+      .map((digits) => `https://wa.me/${digits}`)
+      .sort();
+    const actualWhatsappLinks = await dialog
+      .locator('a[href^="https://wa.me/"]')
+      .evaluateAll((anchors) =>
+        anchors.map((anchor) => anchor.getAttribute("href") ?? "").sort(),
+      );
+    expect(actualWhatsappLinks).toEqual(expectedWhatsappLinks);
+    const websites = contactValues(target.contacts, "website");
+    const safeWebsiteCount = websites.filter((value) =>
+      /^(?:https?:)\/\//i.test(value.trim()),
+    ).length;
+    await expect(dialog.locator('a:has-text("Kunjungi Website")')).toHaveCount(
+      safeWebsiteCount,
+    );
+    if (
+      firstContactValue(target.contacts, "shopee") === "javascript:alert(1)"
+    ) {
       await expect(dialog.locator('a:has-text("Shopee")')).toHaveCount(0);
     }
 
