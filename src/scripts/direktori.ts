@@ -303,7 +303,7 @@ function createBusinessCard(business: Business, index: number): HTMLDivElement {
 function buildModalContent(
   business: Business,
 ): [HTMLDivElement, HTMLDivElement] {
-  const hero = el("div", "relative aspect-[16/8] bg-[#1A1A1A] overflow-hidden");
+  const hero = el("div", "relative aspect-[16/9] bg-[#1A1A1A] overflow-hidden");
   const heroPhoto = business.banner || business.image;
   if (heroPhoto) {
     hero.append(

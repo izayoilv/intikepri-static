@@ -223,13 +223,21 @@ test.describe("business directory page", () => {
     const registerHref = (await registerLink.getAttribute("href")) ?? "";
     expect(registerHref.startsWith("mailto:")).toBe(true);
     expect(registerHref).toContain(
-      "Produk%20%2F%20Jasa%20yang%20Ditawarkan%3A",
+      "Produk%20%2F%20Jasa%20yang%20Ditawarkan%20*%3A",
     );
     const registerUrl = decodeMailto(registerHref);
-    expect(registerUrl.searchParams.get("body")).toContain(
-      "Produk / Jasa yang Ditawarkan:",
+    const registerBody = registerUrl.searchParams.get("body") ?? "";
+    expect(registerBody).toContain("Produk / Jasa yang Ditawarkan *:");
+    expect(registerBody).toContain("Nama Usaha *:");
+    expect(registerBody).toContain(
+      "Banner / foto utama (disarankan 1600×900 px, rasio 16:9",
     );
-    expect(registerUrl.searchParams.get("body")).toContain("Nama Bisnis:");
+    expect(registerBody).toContain(
+      "Foto Tambahan (disarankan 1200×900 px, rasio 4:3",
+    );
+    expect(registerBody).toContain(
+      "Jaga objek utama di tengah agar tidak terpotong.",
+    );
     expect(registerUrl.searchParams.get("subject")).toBe(
       "Pendaftaran Direktori Bisnis INTI Kepri",
     );
@@ -486,6 +494,9 @@ test.describe("business directory page", () => {
     await card.locator("h2").click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator("> div > div").first()).toHaveClass(
+      /aspect-\[16\/9\]/,
+    );
     await expect(dialog).toHaveAttribute("aria-modal", "true");
     await expect(dialog).toHaveAttribute(
       "aria-label",

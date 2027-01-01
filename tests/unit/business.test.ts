@@ -363,30 +363,53 @@ describe("business contact links", () => {
 });
 
 describe("business registration mailto", () => {
-  it("adds the products/services line while preserving the rest of the template", () => {
+  it("matches current CMS fields, contact platforms, and image guidance", () => {
     const body = businessRegistrationBody();
     expect(body).toBe(`Halo Admin INTI Kepri,
 
-Saya ingin mendaftarkan bisnis saya ke Direktori Bisnis:
+Saya ingin mendaftarkan bisnis saya ke Direktori Bisnis INTI Kepri.
 
-Nama Bisnis:
-Kategori:
-Produk / Jasa yang Ditawarkan:
-Nama Pemilik:
-Lokasi (Kota/Kabupaten):
-Alamat:
-Telepon / WhatsApp:
-Email:
-Website / Instagram:
-Deskripsi singkat:
+DATA USAHA
+* Wajib diisi
 
-(Lampirkan logo atau foto usaha jika ada.)
+Nama Usaha *:
+Kategori *:
+Produk / Jasa yang Ditawarkan *:
+Deskripsi Singkat (opsional):
+
+INFORMASI USAHA
+Pemilik:
+Tahun Berdiri:
+
+LOKASI & KONTAK
+Kota/Kabupaten:
+Alamat Lengkap:
+Kontak (boleh lebih dari satu jenis/akun; isi yang relevan):
+- Phone:
+- WhatsApp:
+- Telegram:
+- LINE:
+- Email:
+- Website:
+- Instagram:
+- Facebook:
+- Google Maps:
+- TikTok:
+- X (Twitter):
+- Threads:
+- Shopee:
+
+FOTO & MEDIA
+Banner / foto utama (disarankan 1600×900 px, rasio 16:9; JPG/JPEG/PNG/WebP/AVIF; maksimal 8MB; opsional):
+Foto Tambahan (disarankan 1200×900 px, rasio 4:3; maksimal 5 foto; masing-masing maksimal 8MB; opsional; tuliskan urutan tampil yang diinginkan):
+
+Lampirkan banner dan foto tambahan pada email ini. Nama, kategori, dan Produk / Jasa wajib diisi. Jaga objek utama di tengah agar tidak terpotong.
 
 Terima kasih.`);
 
     const href = businessRegistrationHref(CONTACT.email);
     expect(href.startsWith(`mailto:${CONTACT.email}?subject=`)).toBe(true);
-    expect(href).toContain("Produk%20%2F%20Jasa%20yang%20Ditawarkan%3A");
+    expect(href).toContain("Produk%20%2F%20Jasa%20yang%20Ditawarkan%20*%3A");
     const url = new URL(href);
     expect(url.searchParams.get("subject")).toBe(
       "Pendaftaran Direktori Bisnis INTI Kepri",
